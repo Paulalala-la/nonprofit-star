@@ -77,9 +77,9 @@ function home() {
 <div class="hero-count"><p><b>${orgs.length}</b> nonprofits currently listed</p><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
 </div>
 <div class="collage">
-<figure><img src="/media/home-aid.jpg" alt="Volunteers in white shirts pack food and aid boxes from a van for neighbors" width="1400" height="1013" fetchpriority="high"><figcaption>Food</figcaption></figure>
-<figure><img src="/media/home-beach.jpg" alt="A volunteer in gloves picks up litter on a beach next to a bucket" width="900" height="599"><figcaption>Environment</figcaption></figure>
-<figure><img src="/media/home-basket.jpg" alt="A woman in a sun helmet lifts a yellow basket from the surf" width="700" height="1050" loading="lazy"></figure>
+<figure class="c-tall"><img src="/media/home-basket.jpg" alt="A woman in a sun helmet lifts a yellow basket from the surf" width="700" height="1050" fetchpriority="high"></figure>
+<figure class="c-wide"><img src="/media/home-aid.jpg" alt="Volunteers pack food and aid boxes on a table behind a van for neighbors" width="1400" height="1013"><figcaption>Food</figcaption></figure>
+<figure class="c-wide"><img src="/media/home-beach.jpg" alt="A volunteer in gloves picks up litter on a beach next to a bucket" width="900" height="599"><figcaption>Environment</figcaption></figure>
 </div>
 </div>
 </section>

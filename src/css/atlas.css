@@ -499,3 +499,11 @@ details.vendor { border: 0; padding: 0; background: none; border-radius: 0; }
 @media (max-width: 759px) { .band img { aspect-ratio: 2 / 1; } }
 .collage img { aspect-ratio: auto; }
 .collage figure:first-child img { object-position: 50% 40%; }
+/* Hero collage v2: one portrait slot, two landscape slots, so each photo keeps its shape */
+.collage { grid-template-columns: 0.8fr 1.2fr; grid-template-rows: auto auto; height: auto; }
+.collage figure:first-child { grid-row: 1 / span 2; }
+.collage .c-tall img { height: 100%; object-position: 50% 60%; }
+.collage .c-wide img { aspect-ratio: 3 / 2; height: auto; }
+.collage figure:nth-child(2) img { object-position: 50% 45%; }
+.collage figure:nth-child(3) img { object-position: 40% 50%; }
+@media (max-width: 899px) { .collage { height: auto; } .collage .c-tall img { aspect-ratio: auto; } }
