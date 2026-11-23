@@ -1,6 +1,7 @@
 // One place for the site origin. Set SITE_ORIGIN when deploying,
 // e.g. SITE_ORIGIN=https://nonprofit-star.example npm run build
-export const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'http://localhost:8787').replace(/\/$/, '');
+// On Netlify, URL is the site's main address; SITE_ORIGIN overrides it.
+export const SITE_ORIGIN = (process.env.SITE_ORIGIN || process.env.URL || 'http://localhost:8787').replace(/\/$/, '');
 export const SITE_NAME = 'Nonprofit Star';
 export const PORT = Number(process.env.PORT || 8787);
 export const IRS_TEOS = 'https://apps.irs.gov/app/eos/';
