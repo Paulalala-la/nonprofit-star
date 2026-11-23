@@ -49,6 +49,10 @@ function areaMap(points, title) {
 }
 const causeCount = (c) => orgs.filter((o) => o.cause === c).length;
 
+// Newer, sharper photos for some cause tiles; the rest keep the original site images.
+const TILE_IMG = { food: 'cause-food-2.jpg', animals: 'cause-animals-2.jpg', environment: 'cause-environment-2.jpg' };
+const headPhoto = (src, alt, pos = '50% 50%') => `<figure class="head-photo"><img src="/media/${src}" alt="${alt}" width="1400" height="1050" style="object-position:${pos}" fetchpriority="high"></figure>`;
+
 // ---------- Home ----------
 function home() {
   const sponsored = sortEvents(events.filter((e) => e.sponsored), cities, PHOENIX);
@@ -73,15 +77,15 @@ function home() {
 <div class="hero-count"><p><b>${orgs.length}</b> nonprofits currently listed</p><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
 </div>
 <div class="collage">
-<figure><img src="/media/hero-education.jpg" alt="Children sitting together in a classroom" width="211" height="197"><figcaption>Education</figcaption></figure>
-<figure><img src="/media/hero-food.jpg" alt="Volunteers handing out food boxes" width="161" height="77"><figcaption>Food</figcaption></figure>
-<figure><img src="/media/hero-environment.jpg" alt="Hands holding a seedling in soil" width="161" height="77"><figcaption>Environment</figcaption></figure>
+<figure><img src="/media/home-aid.jpg" alt="Volunteers in white shirts pack food and aid boxes from a van for neighbors" width="1400" height="1013" fetchpriority="high"><figcaption>Food</figcaption></figure>
+<figure><img src="/media/home-beach.jpg" alt="A volunteer in gloves picks up litter on a beach next to a bucket" width="900" height="599"><figcaption>Environment</figcaption></figure>
+<figure><img src="/media/home-basket.jpg" alt="A woman in a sun helmet lifts a yellow basket from the surf" width="700" height="1050" loading="lazy"></figure>
 </div>
 </div>
 </section>
 
 <h2>Explore by cause</h2>
-<div class="tiles">${Object.entries(CAUSES).map(([k, v]) => `<a class="tile" href="/${k}.html"><img src="/media/cause-${k}.jpg" alt="" width="180" height="116"><span><small>${causeCount(k)} organizations</small><b>${v}</b></span></a>`).join('')}</div>
+<div class="tiles">${Object.entries(CAUSES).map(([k, v]) => `<a class="tile" href="/${k}.html"><img src="/media/${TILE_IMG[k] || `cause-${k}.jpg`}" alt="" width="180" height="116" loading="lazy"><span><small>${causeCount(k)} organizations</small><b>${v}</b></span></a>`).join('')}</div>
 
 <h2>This week near you</h2>
 <div class="week">
@@ -373,6 +377,7 @@ function about() {
 <div><h3>Our goal</h3><p>Help more visitors take a meaningful first step. We track visits to nonprofit websites and interest in local causes.</p></div>
 </div>
 </section>
+<figure class="band"><img src="/media/about-daisies.jpg" alt="White daisies with yellow centers growing in green grass" width="1800" height="1200" loading="lazy"></figure>
 <h2>Meet the team</h2>
 <div class="team">${[['paula', 'Paula'], ['bonnie', 'Bonnie'], ['daniel', 'Daniel']].map(([k, n]) => `<figure class="member"><img src="/media/team-${k}.jpg" alt="Illustrated star character for ${n}" width="300" height="297"><figcaption><b>${n}</b><span>Founder</span></figcaption></figure>`).join('')}</div>`;
   const d = 'Nonprofit Star helps people discover organizations that fit the causes and communities they care about. Meet the founding team.';
@@ -410,9 +415,11 @@ function account() {
 
 // ---------- Premiere (pricing) ----------
 function pricing() {
-  const body = `<header class="page-head"><p class="eyebrow">Nonprofit plans</p><h1>Premiere for nonprofits</h1>
+  const body = `<header class="page-head has-photo"><div><p class="eyebrow">Nonprofit plans</p><h1>Premiere for nonprofits</h1>
 <p class="lede">Listing on ${SITE_NAME} is free. Featured placement is $29 a month, Premium with analytics is $79 a month, and event promotion is $50 per issue. Visitors always browse for free, and ${SITE_NAME} takes no share of donations.</p>
-<a class="btn btn-black" href="/dashboard.html">Explore the dashboard preview</a></header>
+<a class="btn btn-black" href="/dashboard.html">Explore the dashboard preview</a></div>
+${headPhoto('head-premiere.jpg', 'A volunteer in a blue shirt holds a small potted plant', '50% 62%')}
+</header>
 <div class="plans">
 <section class="plan"><h2>Basic</h2><p class="price">Free</p><p>Submit a profile for verification, appear in cause and area filters, and link to official giving and volunteering pages.</p><a class="btn btn-black btn-wide" href="/account.html">Request Basic</a></section>
 <section class="plan is-mid"><h2>Featured</h2><p class="price">$29/month</p><p>Everything in Basic, plus labeled placement on matching area and cause pages. Up to three featured spots per page.</p><a class="btn btn-black btn-wide" href="/account.html">Request Featured</a></section>
@@ -474,9 +481,11 @@ function newsletter() {
   const azCities = cities.filter((c) => c.state === 'AZ');
   const cu = EV.comingUp;
   const cuDay = new Date(cu.date + 'T00:00:00Z');
-  const body = `<header class="page-head"><p class="eyebrow">Regional events</p><h1>What's happening near you?</h1>
+  const body = `<header class="page-head has-photo"><div><p class="eyebrow">Regional events</p><h1>What's happening near you?</h1>
 <p class="lede">Choose your region to opt in to a weekly issue covering local nonprofit events across all causes. Sponsored events are labeled.</p>
-<a class="btn btn-black" href="#prefs">Choose newsletter preferences</a></header>
+<a class="btn btn-black" href="#prefs">Choose newsletter preferences</a></div>
+${headPhoto('head-newsletter.jpg', 'A woman in a straw hat carries a red basket along the beach at golden hour')}
+</header>
 <section class="box" aria-labelledby="explore"><h2 id="explore" style="margin-top:0;font-size:var(--fs-3)">Explore Arizona</h2>
 <p class="meta">Explore the cities featured in ${esc(issue.title)}. Event listings in this issue are illustrative.</p>
 <label for="city-pick">Choose a city</label><select id="city-pick" style="max-width:360px">${azCities.map((c) => `<option${c.name === 'Phoenix' ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -529,8 +538,10 @@ function volunteerTab() {
   ];
   const cr = [['/', 'Home'], ['/volunteer.html', 'Volunteer']];
   const body = `${crumbs(cr)}
-<header class="page-head"><p class="eyebrow">Volunteer</p><h1>Places to volunteer near you</h1>
-<p class="answer">${esc(answer)}</p></header>
+<header class="page-head has-photo"><div><p class="eyebrow">Volunteer</p><h1>Places to volunteer near you</h1>
+<p class="answer">${esc(answer)}</p></div>
+${headPhoto('head-volunteer.jpg', 'Two volunteers in white shirts pick up plastic litter among tall grass at sunset')}
+</header>
 <form class="filters" id="vfinder" novalidate>
 <div><label for="v-near">Near (city or ZIP)</label><input type="text" id="v-near" list="v-near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="v-near-list">${[...new Set(sites.map((s) => `${s.city}, ${s.state}`))].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
 <div><label for="v-radius">Within</label><select id="v-radius"><option value="">Any distance</option>${RANKING.radii.map((r) => `<option value="${r}">${r} miles</option>`).join('')}</select></div>
@@ -587,8 +598,10 @@ function donateTab() {
   const cr = [['/', 'Home'], ['/donate.html', 'Donate']];
   const n0 = local.length;
   const body = `${crumbs(cr)}
-<header class="page-head"><p class="eyebrow">Donate</p><h1>Ways to donate to nonprofits</h1>
-<p class="answer">${esc(answer)}</p></header>
+<header class="page-head has-photo"><div><p class="eyebrow">Donate</p><h1>Ways to donate to nonprofits</h1>
+<p class="answer">${esc(answer)}</p></div>
+${headPhoto('head-donate.jpg', 'Two pairs of cupped hands hold a paper heart against a pink background', '50% 72%')}
+</header>
 <div class="panels-2" style="margin-bottom:var(--s-5)">
 <div class="box"><strong>You give on their website, not ours.</strong><p class="meta" style="margin:var(--s-1) 0 0">${direct} of ${givers.length} buttons open a donation page we checked on ${fmtDate(TODAY)}. The rest open the organization's homepage. We take no share of donations.</p></div>
 <p class="taxnote" style="margin:0"><strong>Giving in 2026.</strong> ${esc(TAX_NOTE)} <a href="/giving-guide.html">Giving guide</a></p>

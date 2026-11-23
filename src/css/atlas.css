@@ -485,3 +485,17 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: cent
 /* Google map on the newsletter page */
 .gmap { margin-top: var(--s-3); border: var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--tint); }
 .gmap iframe { display: block; width: 100%; aspect-ratio: 2 / 1; min-height: 260px; border: 0; }
+/* The vendor menu is a <details>; keep it free of the boxed <details> style used on the dashboard */
+details.vendor { border: 0; padding: 0; background: none; border-radius: 0; }
+
+/* Page photos */
+.page-head.has-photo { display: grid; gap: var(--s-5); align-items: center; }
+@media (min-width: 900px) { .page-head.has-photo { grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: var(--s-7); } }
+.head-photo { margin: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--tint); }
+.head-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+@media (max-width: 899px) { .head-photo { order: -1; } .head-photo img { aspect-ratio: 16 / 9; } }
+.band { margin: var(--s-7) 0 0; border-radius: var(--r-lg); overflow: hidden; }
+.band img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; object-position: 50% 45%; }
+@media (max-width: 759px) { .band img { aspect-ratio: 2 / 1; } }
+.collage img { aspect-ratio: auto; }
+.collage figure:first-child img { object-position: 50% 40%; }
