@@ -400,3 +400,36 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: cent
   .onb-nav { position: sticky; bottom: 0; background: var(--white); border-top: var(--line); margin: var(--s-5) calc(var(--s-4) * -1) 0; padding: var(--s-3) var(--s-4); max-width: none; }
   .onb-nav #onb-next { flex: 1; }
 }
+
+/* ---------- Onboarding v2: photo side panel ---------- */
+.onb-side { position: relative; overflow: hidden; padding: 0; background: var(--tint); display: block; min-height: 190px; border: 0; }
+.onb-slides, .onb-slides img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.onb-slides img { object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 2.4s ease-in-out, transform 8s ease-out; }
+.onb-slides img.is-on { opacity: 1; transform: scale(1); }
+.onb-card { position: absolute; left: var(--s-4); right: var(--s-4); bottom: var(--s-4); background: var(--white); border-radius: var(--r); padding: var(--s-3) var(--s-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+.onb-card .onb-logo { height: 28px; width: auto; }
+.onb-card .onb-progress { flex: 1 1 100%; margin: 0; max-width: none; order: 3; }
+.onb-card .onb-count { margin-left: auto; }
+.onb-card .onb-tag { display: none; }
+.onb-card .onb-skip { order: 4; }
+@media (min-width: 900px) {
+  .onb-side { min-height: 0; }
+  .onb-card { left: var(--s-6); right: var(--s-6); bottom: var(--s-6); padding: var(--s-5); display: grid; gap: var(--s-3); }
+  .onb-card .onb-logo { height: 34px; }
+  .onb-card .onb-progress, .onb-card .onb-count, .onb-card .onb-skip { order: 0; margin-left: 0; }
+  .onb-card .onb-tag { display: block; font: var(--fs-2)/1.4 var(--serif); }
+}
+.onb-skip-row { margin: var(--s-5) 0 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; }
+.choice-img span { grid-template-rows: auto; }
+.choice-img img { grid-row: auto; }
+.choice-img b { align-self: center; }
+.onb .onb-or .search-row { max-width: none; }
+@media (prefers-reduced-motion: reduce) { .onb-slides img { transition: none; transform: none; } }
+@media (max-width: 899px) {
+  .onb-side { min-height: 230px; }
+  .onb-card { left: var(--s-3); right: var(--s-3); bottom: var(--s-3); padding: var(--s-2) var(--s-3); gap: var(--s-1) var(--s-3); }
+  .onb-card .onb-logo { height: 22px; }
+  .onb-card .onb-count { font-size: 11px; }
+  .onb-main { overflow-x: hidden; }
+  .onb-nav { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+}

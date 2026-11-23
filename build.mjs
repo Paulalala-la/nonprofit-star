@@ -124,11 +124,14 @@ function home() {
 
 <dialog id="onb" class="onb" aria-labelledby="onb-q">
 <div class="onb-side">
-<img src="/media/logo.png" alt="Nonprofit Star" width="187" height="40">
+<div class="onb-slides" aria-hidden="true"><img src="/media/onb-1.jpg" alt="A woman in a sun helmet lifts a basket of fish from the surf" width="1000" height="1500" class="is-on" decoding="async"><img src="/media/onb-2.jpg" alt="Five volunteers with garbage bags and gloves in a green field" width="1000" height="1500" loading="lazy" decoding="async"><img src="/media/onb-3.jpg" alt="Volunteers in matching shirts pour water and pack boxes" width="1000" height="1500" loading="lazy" decoding="async"><img src="/media/onb-4.jpg" alt="A volunteer in a blue shirt holds a potted plant" width="1000" height="1500" loading="lazy" decoding="async"><img src="/media/onb-5.jpg" alt="Cupped hands hold a paper heart half" width="1000" height="1500" loading="lazy" decoding="async"><img src="/media/onb-6.jpg" alt="Two puppies look through an open blue wooden door" width="1000" height="1500" loading="lazy" decoding="async"></div>
+<div class="onb-card">
+<img class="onb-logo" src="/media/logo.png" alt="Nonprofit Star" width="187" height="40">
 <div class="onb-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <p class="onb-count" id="onb-count">Question 1 of 4</p>
 <p class="onb-tag">Four quick questions, then we'll show you places that fit. Your answers stay in this browser.</p>
-<button type="button" class="btn-link onb-skip" data-onb="skip">Skip and browse</button>
+<button type="button" class="btn-link onb-skip" data-onb="skip">Skip the survey</button>
+</div>
 </div>
 <form class="onb-main" id="onb-form" novalidate>
 <fieldset class="onb-step" data-step="1">
@@ -139,12 +142,13 @@ function home() {
 <label class="choice"><input type="radio" name="role" value="nonprofit"><span><b>A nonprofit</b>I represent an organization that wants to be found.</span></label>
 <label class="choice"><input type="radio" name="role" value="guest"><span><b>A guest</b>I'm just exploring for now.</span></label>
 </div>
+<p class="onb-skip-row"><button type="button" class="btn" data-onb="skip">Skip the survey</button> <span class="meta">You can answer later from the results page.</span></p>
 </fieldset>
 <fieldset class="onb-step" data-step="2" hidden>
 <legend><h2 tabindex="-1" data-q-supporter="Which causes do you care about most?" data-q-nonprofit="Which fields does your organization work in?">Which causes do you care about most?</h2></legend>
 <p class="onb-hint">Pick as many as you like.</p>
 <div class="onb-choices onb-causes">
-${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><input type="checkbox" name="cause" value="${k}"><span><img src="/media/cause-${k}.jpg" alt="" width="72" height="48"><b>${v}</b><small>${causeCount(k)} organizations</small></span></label>`).join('')}
+${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><input type="checkbox" name="cause" value="${k}"><span><img src="/media/cause-${k}.jpg" alt="" width="72" height="48"><b>${v}</b></span></label>`).join('')}
 </div>
 </fieldset>
 <fieldset class="onb-step" data-step="3" hidden>
@@ -167,7 +171,7 @@ ${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><inpu
 <p class="onb-hint">We use this only to measure distances. Exact locations never leave your browser.</p>
 <div class="onb-where">
 <button type="button" class="btn btn-ink" data-onb="geo">Use my location</button>
-<div class="onb-or"><label for="onb-near">City or ZIP</label><input type="text" id="onb-near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"></div>
+<div class="onb-or"><label for="onb-near">City or ZIP</label><div class="search-row"><input type="text" id="onb-near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code" enterkeyhint="go"><button type="submit" class="btn btn-ink" id="onb-go">Use this place</button></div></div>
 <div class="onb-quick"><button type="button" class="btn" data-onb-place="Phoenix, AZ">Phoenix, AZ</button><button type="button" class="btn" data-onb-place="">Anywhere, including online</button></div>
 <p class="onb-msg" id="onb-msg" role="status"></p>
 </div>
@@ -179,7 +183,7 @@ ${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><inpu
 </div>
 <div class="onb-nav">
 <button type="button" class="btn" data-onb="back" hidden>Back</button>
-<button type="submit" class="btn btn-ink" id="onb-next">Continue</button>
+<button type="button" class="btn btn-ink" id="onb-next" hidden>Next</button>
 </div>
 </form>
 </dialog>`;
