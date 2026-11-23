@@ -119,15 +119,41 @@ export function mapSVG({ origin, radius, points = [], others = [], cities = [], 
 // One volunteer opportunity (a site) in the Volunteer tab, sorted by distance.
 export function oppRow(site, org, miles, n) {
   const url = actionUrl(org);
-  const m = miles != null ? Math.max(1, Math.round(miles)) : null;
   return `<li class="opp" data-n="${n}" id="o-${n}">
-<div class="opp-dist" aria-hidden="true">${m != null ? `<b>${m}</b><span>mi</span>` : ''}</div>
+${distCell(miles)}
 <div class="opp-body">
 <p class="opp-tags"><span class="pin" aria-hidden="true">${n}</span>${esc(CAUSES[org.cause] || org.cause)}${site.cityOnly ? ' · City center only' : ''}</p>
 <h3><a href="/org-${esc(org.id)}.html">${esc(org.name)}</a></h3>
-<p class="opp-site"><strong>${esc(site.name)}</strong><br>${esc(address(site))}${miles != null ? `<br><span class="dist">${esc(milesLabel(miles))}</span>` : ''}</p>
+<p class="opp-site"><strong>${esc(site.name)}</strong>${site.cityOnly ? ' (street address not listed)' : `<br>${esc(address(site))}`}${miles != null ? `<br><span class="dist">${esc(milesLabel(miles))}</span>` : ''}</p>
 ${org.siteNote ? `<p class="meta">${esc(org.siteNote)}</p>` : ''}
 <p class="meta">${esc(SITE_NOTE)}</p>
 <p class="actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Sign up on ${esc(host(url))}</a><a href="/org-${esc(org.id)}.html">Profile and FAQ</a></p>
+</div></li>`;
+}
+
+// Big distance number; long numbers (100+ miles) get a smaller size so the column never overflows.
+export function distCell(miles) {
+  if (miles == null) return '<div class="opp-dist" aria-hidden="true"></div>';
+  const m = Math.max(1, Math.round(miles));
+  const txt = m.toLocaleString('en-US');
+  return `<div class="opp-dist" data-d="${txt.length}" aria-hidden="true"><b>${txt}</b><span>mi</span></div>`;
+}
+
+const GIFT = { Money: 'Financial gifts', Food: 'Food donations', Blankets: 'Handmade blankets' };
+// One organization on the Donate page. Links go to the organization's own donation page.
+export function donateRow(org, near, n) {
+  const giftWays = org.ways.filter((w) => GIFT[w]);
+  const direct = !!org.donateUrl;
+  const url = org.donateUrl || org.website;
+  return `<li class="opp don" data-n="${n}">
+${distCell(near ? near.miles : null)}
+<div class="opp-body">
+<p class="opp-tags">${esc(CAUSES[org.cause] || org.cause)} · ${esc(org.tagline)}</p>
+<h3><a href="/org-${esc(org.id)}.html">${esc(org.name)}</a></h3>
+<p class="desc">${esc(org.description)}</p>
+<ul class="ways">${giftWays.map((w) => `<li>${esc(GIFT[w])}</li>`).join('')}</ul>
+<p class="meta">Program reach: ${esc(org.reach)}${near ? ` · Nearest site: ${esc(near.site.name)}, ${esc(address(near.site))} (${esc(milesLabel(near.miles))})` : ''}</p>
+<p class="actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">${direct ? 'Donate' : 'Give'} on ${esc(host(url).replace(/\/.*$/, ''))}</a><a href="/org-${esc(org.id)}.html">Profile and FAQ</a></p>
+<p class="meta">${direct ? "Opens the organization's own donation page." : "Opens the organization's website. We couldn't confirm a direct donation page, so look for its Donate button."}</p>
 </div></li>`;
 }

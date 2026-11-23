@@ -9,7 +9,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://826national.org"
+  "website": "https://826national.org",
+  "donateUrl": "https://826national.org/join-the-movement/donate/"
  },
  {
   "id": "alleycat",
@@ -21,7 +22,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://alleycat.org"
+  "website": "https://alleycat.org",
+  "donateUrl": "https://www.alleycat.org/donate"
  },
  {
   "id": "americanhumane",
@@ -33,7 +35,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://americanhumane.org"
+  "website": "https://americanhumane.org",
+  "donateUrl": "https://www.americanhumane.org/donate"
  },
  {
   "id": "americanrivers",
@@ -57,7 +60,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://arborday.org"
+  "website": "https://arborday.org",
+  "donateUrl": "https://www.arborday.org/donate"
  },
  {
   "id": "azhumane",
@@ -82,7 +86,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://aspca.org"
+  "website": "https://aspca.org",
+  "donateUrl": "https://www.aspca.org/ways-to-give"
  },
  {
   "id": "bestfriends",
@@ -95,7 +100,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://bestfriends.org"
+  "website": "https://bestfriends.org",
+  "donateUrl": "https://bestfriends.org/donate"
  },
  {
   "id": "bgca",
@@ -107,7 +113,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://bgca.org"
+  "website": "https://bgca.org",
+  "donateUrl": "https://www.bgca.org/ways-to-give/"
  },
  {
   "id": "cityharvest",
@@ -120,7 +127,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://cityharvest.org"
+  "website": "https://cityharvest.org",
+  "donateUrl": "https://www.cityharvest.org/donate"
  },
  {
   "id": "codeorg",
@@ -132,7 +140,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://code.org"
+  "website": "https://code.org",
+  "donateUrl": "https://code.org/donate"
  },
  {
   "id": "donorschoose",
@@ -157,7 +166,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://fmsc.org"
+  "website": "https://fmsc.org",
+  "donateUrl": "https://www.fmsc.org/donate"
  },
  {
   "id": "feedingamerica",
@@ -169,7 +179,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://feedingamerica.org"
+  "website": "https://feedingamerica.org",
+  "donateUrl": "https://give.feedingamerica.org/a/donate"
  },
  {
   "id": "firstbook",
@@ -181,7 +192,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://firstbook.org"
+  "website": "https://firstbook.org",
+  "donateUrl": "https://firstbook.org/donate"
  },
  {
   "id": "foodforthepoor",
@@ -193,7 +205,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://foodforthepoor.org"
+  "website": "https://foodforthepoor.org",
+  "donateUrl": "https://foodforthepoor.org/donate"
  },
  {
   "id": "guidedogs",
@@ -220,7 +233,8 @@
    "Time"
   ],
   "website": "https://keeptempebeautiful.org",
-  "siteNote": "Cleanups move between Tempe parks. Check the organization's event page for the current location."
+  "siteNote": "Cleanups move between Tempe parks. Check the organization's event page for the current location.",
+  "donateUrl": "https://keeptempebeautiful.org/donate/"
  },
  {
   "id": "khanacademy",
@@ -232,7 +246,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://khanacademy.org"
+  "website": "https://khanacademy.org",
+  "donateUrl": "https://www.khanacademy.org/donate"
  },
  {
   "id": "wish",
@@ -247,7 +262,8 @@
   ],
   "website": "https://wish.org",
   "chapter": "Make-A-Wish Arizona",
-  "localWebsite": "https://wish.org/arizona"
+  "localWebsite": "https://wish.org/arizona",
+  "donateUrl": "https://wish.org/arizona/donate"
  },
  {
   "id": "mealsonwheels",
@@ -259,7 +275,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://mealsonwheelsamerica.org"
+  "website": "https://mealsonwheelsamerica.org",
+  "donateUrl": "https://www.mealsonwheelsamerica.org/donate/"
  },
  {
   "id": "nokidhungry",
@@ -271,7 +288,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://nokidhungry.org"
+  "website": "https://nokidhungry.org",
+  "donateUrl": "https://www.nokidhungry.org/donate/"
  },
  {
   "id": "oceanconservancy",
@@ -298,7 +316,8 @@
    "Time",
    "Blankets"
   ],
-  "website": "https://projectlinus.org"
+  "website": "https://projectlinus.org",
+  "donateUrl": "https://www.projectlinus.org/donate.php"
  },
  {
   "id": "rainforesttrust",
@@ -310,7 +329,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://rainforesttrust.org"
+  "website": "https://rainforesttrust.org",
+  "donateUrl": "https://rainforesttrust.org/donate"
  },
  {
   "id": "rif",
@@ -349,7 +369,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://roomtoread.org"
+  "website": "https://roomtoread.org",
+  "donateUrl": "https://www.roomtoread.org/donate"
  },
  {
   "id": "savethechildren",
@@ -387,7 +408,8 @@
    "Food",
    "Time"
   ],
-  "website": "https://stmarysfoodbank.org"
+  "website": "https://stmarysfoodbank.org",
+  "donateUrl": "https://www.stmarysfoodbank.org/donate"
  },
  {
   "id": "teachforamerica",
@@ -399,7 +421,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://teachforamerica.org"
+  "website": "https://teachforamerica.org",
+  "donateUrl": "https://www.teachforamerica.org/donate"
  },
  {
   "id": "marinemammalcenter",
@@ -412,7 +435,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://marinemammalcenter.org"
+  "website": "https://marinemammalcenter.org",
+  "donateUrl": "https://www.marinemammalcenter.org/donate"
  },
  {
   "id": "nature",
@@ -448,7 +472,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://wck.org"
+  "website": "https://wck.org",
+  "donateUrl": "https://wck.org/donate/"
  },
  {
   "id": "worldwildlife",

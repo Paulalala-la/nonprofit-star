@@ -474,3 +474,11 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: cent
 .opp .actions { margin-top: var(--s-3); }
 .side { position: sticky; top: var(--s-4); }
 .opp .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
+/* Distance column: grows with the number; 3- and 4-digit distances step down in size */
+.opp { grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); }
+.opp-dist { min-width: 64px; text-align: left; }
+.opp-dist[data-d="3"] b { font-size: var(--fs-5); }
+.opp-dist[data-d="5"] b, .opp-dist[data-d="4"] b { font-size: var(--fs-3); }
+.opp-dist[data-d="5"], .opp-dist[data-d="4"] { padding-top: var(--s-2); }
+.don .desc { margin: 0 0 var(--s-2); }
+.don .ways { margin: 0 0 var(--s-2); font-size: var(--fs-0); }

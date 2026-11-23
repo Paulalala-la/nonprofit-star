@@ -4,7 +4,7 @@ import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE } from './config.mjs';
 import { layout, crumbs } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
-import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, fmtDate, mapSVG, oppRow } from './src/js/render.js';
+import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const TODAY = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
@@ -242,7 +242,8 @@ ${lastUpdated}
 <aside class="side"><div class="box">
 ${map ? `${map}<p class="map-cap">Numbers match the site list. Positions are approximate.</p>` : ''}
 <div class="inner">
-<a class="btn btn-ink btn-wide" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Volunteer or give on ${esc(host(url))}</a>
+${org.donateUrl ? `<a class="btn btn-ink btn-wide" href="${esc(org.donateUrl)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Donate on ${esc(host(org.donateUrl).replace(/\/.*$/, ''))}</a>` : ''}
+${org.ways.includes('Time') || !org.donateUrl ? `<a class="btn btn-wide" style="margin-top:var(--s-2)" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">${org.ways.includes('Time') ? 'Volunteer' : 'Give'} on ${esc(host(url))}</a>` : ''}
 ${verifyBadge(org)}
 <p class="meta" style="margin:0">Official website: <a href="${esc(org.website)}" rel="noopener">${esc(host(org.website))}</a>${org.localWebsite ? `<br>Arizona chapter: <a href="${esc(org.localWebsite)}" rel="noopener">${esc(host(org.localWebsite))}</a>` : ''}</p>
 </div></div></aside>
@@ -559,6 +560,64 @@ ${lastUpdated}`;
       S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
 }
 
+// ---------- Donate tab: every organization that accepts gifts; links go to their own donation pages ----------
+const GIFT_WAYS = ['Money', 'Food', 'Blankets'];
+function donateOrder(list, origin, nearMax = 60) {
+  const withNear = list.map((org) => {
+    let best = null;
+    for (const s of sites.filter((x) => x.org === org.id)) { const m = haversineMiles(origin, s); if (!best || m < best.miles) best = { site: s, miles: m }; }
+    return { org, near: best && best.miles <= nearMax ? best : null };
+  });
+  const local = withNear.filter((x) => x.near).sort((a, b) => a.near.miles - b.near.miles);
+  const rest = withNear.filter((x) => !x.near).sort((a, b) => a.org.name.localeCompare(b.org.name));
+  return { local, rest };
+}
+function donateTab() {
+  const givers = orgs.filter((o) => o.ways.some((w) => GIFT_WAYS.includes(w)));
+  const { local, rest } = donateOrder(givers, PHOENIX);
+  const direct = givers.filter((o) => o.donateUrl).length;
+  const answer = `${givers.length} nonprofits accept donations. Near Phoenix you can give to ${list(local.slice(0, 3).map((x) => `${x.org.name} (${waysLower(x.org).replace('volunteer time, ', '').replace(', volunteer time', '')})`))}. Every button opens the organization's own donation page; ${SITE_NAME} never handles money.`;
+  const drives = sortEvents(events.filter((e) => e.kind === 'donate'), cities, PHOENIX);
+  const qas = [
+    ['Can I donate through Nonprofit Star?', `No. ${SITE_NAME} links to each organization's own donation page and never handles money, so your gift goes straight to them.`],
+    ['Where can I donate food near Phoenix?', `${list(givers.filter((o) => o.ways.includes('Food') && sitesOf(o).some((s) => !s.cityOnly)).map((o) => o.name))} lists food donations as a way to give. Check its website for drop-off hours.`],
+    ['Are donations tax-deductible?', `We have not verified 501(c)(3) status for these listings yet. Check each organization in the IRS Tax Exempt Organization Search. ${TAX_NOTE}`],
+  ];
+  const cr = [['/', 'Home'], ['/donate.html', 'Donate']];
+  const n0 = local.length;
+  const body = `${crumbs(cr)}
+<header class="page-head"><p class="eyebrow">Donate</p><h1>Ways to donate to nonprofits</h1>
+<p class="answer">${esc(answer)}</p></header>
+<div class="panels-2" style="margin-bottom:var(--s-5)">
+<div class="box"><strong>You give on their website, not ours.</strong><p class="meta" style="margin:var(--s-1) 0 0">${direct} of ${givers.length} buttons open a donation page we checked on ${fmtDate(TODAY)}. The rest open the organization's homepage. We take no share of donations.</p></div>
+<p class="taxnote" style="margin:0"><strong>Giving in 2026.</strong> ${esc(TAX_NOTE)} <a href="/giving-guide.html">Giving guide</a></p>
+</div>
+<form class="filters" id="dfinder" novalidate>
+<div><label for="d-q">Search</label><input type="search" id="d-q" placeholder="Name or mission"></div>
+<div><label for="d-cause">Cause</label><select id="d-cause"><option value="">All causes</option>${Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+<div><label for="d-way">Way to give</label><select id="d-way"><option value="">All ways to give</option><option value="Money">Financial gifts</option><option value="Food">Food donations</option><option value="Blankets">Handmade blankets</option></select></div>
+<div><label for="d-near">Near (city or ZIP)</label><input type="text" id="d-near" list="d-near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="d-near-list">${[...new Set(sites.map((s) => `${s.city}, ${s.state}`))].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
+<div class="actions"><button type="submit" class="btn btn-ink">Sort by distance</button><button type="button" class="btn btn-black" id="d-geo">Use my location</button><button type="button" class="btn" data-dpreset="Phoenix, AZ">Phoenix, AZ</button></div>
+</form>
+<p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
+<div class="status-note" id="d-note"></div>
+<section aria-labelledby="d-local-title"><h2 class="group-title" id="d-local-title">Near Phoenix, AZ</h2>
+<ol class="opps" id="d-local">${local.map((x, i) => donateRow(x.org, x.near, i + 1)).join('')}</ol></section>
+<section aria-labelledby="d-rest-title"><h2 class="group-title" id="d-rest-title">Nationwide and international</h2>
+<ol class="opps" id="d-rest">${rest.map((x, i) => donateRow(x.org, null, n0 + i + 1)).join('')}</ol></section>
+<h2>Donation drives this week</h2>
+<p class="meta">Sample events from the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>. Organizers are fictional.</p>
+<ul class="ev-list box" id="d-events">${drives.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
+${faqBlock(qas)}
+${lastUpdated}`;
+  const title = 'Ways to donate to nonprofits near you';
+  const d = clip(answer);
+  emit('/donate.html', layout({ path: '/donate.html', title: `${title} | Nonprofit Star`, description: d, body, scripts: ['/js/donate.js'],
+    jsonld: [S.ctx([S.webPage('CollectionPage', '/donate.html', title, d, { dateModified: TODAY,
+      mainEntity: { '@type': 'ItemList', itemListElement: [...local, ...rest].map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${x.org.id}.html`), name: x.org.name })) } }),
+      S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
+}
+
 // ---------- Advertise an event (vendors) ----------
 function advertise() {
   const spot = events.find((e) => e.sponsored);
@@ -627,7 +686,7 @@ function crawlFiles() {
 Facts come from each organization's public website. Coordinates are approximate (about a mile). 501(c)(3) status has not been verified yet; pages say "Verification preview". Events and Featured placements are labeled as samples.
 
 ## Start here
-${byPrefix((p) => p === '/volunteer.html').map(line).join('\n')}
+${byPrefix((p) => p === '/volunteer.html' || p === '/donate.html').map(line).join('\n')}
 
 ## Volunteer and donate by city
 ${byPrefix((p) => /^\/(volunteer|donate)-/.test(p)).map(line).join('\n')}
@@ -666,6 +725,7 @@ orgs.forEach(orgPage);
 causePages();
 cityPagesAll();
 volunteerTab();
+donateTab();
 advertise();
 about();
 account();
