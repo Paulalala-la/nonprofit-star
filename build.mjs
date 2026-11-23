@@ -1,6 +1,6 @@
 // Static site generator. Writes every page into dist/ at build time.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
-import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE } from './config.mjs';
+import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE, mapsEmbedBase } from './config.mjs';
 import { layout, crumbs } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
@@ -478,9 +478,10 @@ function newsletter() {
 <p class="lede">Choose your region to opt in to a weekly issue covering local nonprofit events across all causes. Sponsored events are labeled.</p>
 <a class="btn btn-black" href="#prefs">Choose newsletter preferences</a></header>
 <section class="box" aria-labelledby="explore"><h2 id="explore" style="margin-top:0;font-size:var(--fs-3)">Explore Arizona</h2>
-<p class="meta">Explore the cities featured in ${esc(issue.title)}. The map shows city centers. Event listings in this issue are illustrative.</p>
+<p class="meta">Explore the cities featured in ${esc(issue.title)}. Event listings in this issue are illustrative.</p>
 <label for="city-pick">Choose a city</label><select id="city-pick" style="max-width:360px">${azCities.map((c) => `<option${c.name === 'Phoenix' ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-<div class="map-wide" id="az-map" style="margin-top:var(--s-3);border:var(--line);border-radius:var(--r-sm);overflow:hidden">${mapSVG({ origin: PHOENIX, radius: 25, cities: azCities, you: false, ring: false, aspect: 2, highlight: 'Phoenix', title: 'Map of Arizona cities around Phoenix' })}</div>
+<div class="gmap" id="az-map" data-base="${esc(mapsEmbedBase())}"><iframe title="Google map of Phoenix, AZ" src="${esc(mapsEmbedBase() + encodeURIComponent('Phoenix, AZ'))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+<p class="meta" style="margin:var(--s-2) 0 0">Map data from Google. Loading the map shares your IP address with Google.</p>
 <p class="meta" style="margin:var(--s-2) 0 0"><a id="gmaps" href="https://www.google.com/maps/search/?api=1&amp;query=Phoenix%2C%20AZ" rel="noopener">Open Phoenix in Google Maps</a></p>
 </section>
 <p class="meta" style="text-align:center;margin-top:var(--s-6)">Sample issue · Events and organizers are illustrative.</p>
@@ -666,6 +667,7 @@ function privacy() {
 <p class="answer">${SITE_NAME} keeps your exact location in your browser and never sends it to our server. Searches are logged by city or ZIP only.</p></header>
 <div class="lede"><h2>What stays in your browser</h2><p>Your pop-up choice (volunteer, donate or skipped) and your coordinates if you press "Use my location". Coordinates are used to measure distances and are not stored.</p>
 <h2>What we record</h2><p>The city or ZIP you searched, the causes and ways to give you picked, and which organization links you clicked. Nonprofits only see aggregated counts.</p>
+<h2>Maps</h2><p>The newsletter page shows a Google map. Loading it sends your IP address to Google under Google's privacy policy. Other pages use our own maps, which load nothing from third parties.</p>
 <h2>Newsletter</h2><p>Opt-in only, with an unchecked box. We store your email and area. Every issue has an unsubscribe link. In this demo, no email is sent.</p></div>`;
   const d = 'How Nonprofit Star handles location, search logs and newsletter sign-ups.';
   emit('/privacy.html', layout({ path: '/privacy.html', title: 'Privacy | Nonprofit Star', description: d, body, jsonld: [S.ctx([S.webPage('WebPage', '/privacy.html', 'Privacy', d)])] }), { title: 'Privacy', priority: '0.2' });

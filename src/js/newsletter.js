@@ -1,12 +1,12 @@
-// Newsletter page: city picker redraws the flat Arizona map and the Google Maps link.
-import { mapSVG } from './render.js';
+// Newsletter page: the city picker moves the Google map and the "Open in Google Maps" link.
 const pick = document.getElementById('city-pick');
-let cities = [];
-fetch('/data/directory.json').then((r) => r.json()).then((d) => { cities = d.cities.filter((c) => c.state === 'AZ'); }).catch(() => {});
+const box = document.getElementById('az-map');
 pick?.addEventListener('change', () => {
-  const name = pick.value;
-  if (cities.length) document.getElementById('az-map').innerHTML = mapSVG({ origin: cities.find((c) => c.name === name), radius: 25, cities, you: false, ring: false, aspect: 2, highlight: name, title: `Map of Arizona cities around ${name}` });
+  const place = `${pick.value}, AZ`;
+  const frame = box.querySelector('iframe');
+  frame.src = box.dataset.base + encodeURIComponent(place);
+  frame.title = `Google map of ${place}`;
   const a = document.getElementById('gmaps');
-  a.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ', AZ')}`;
-  a.textContent = `Open ${name} in Google Maps`;
+  a.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+  a.textContent = `Open ${pick.value} in Google Maps`;
 });
