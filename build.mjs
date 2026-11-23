@@ -3,260 +3,284 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
 import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE } from './config.mjs';
 import { layout, crumbs } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
-import { rank, RANKING, haversineMiles, milesLabel } from './src/js/rank.js';
-import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, eventCard, eventRow, sortEvents, fmtDate, mapSVG } from './src/js/render.js';
+import { rank, RANKING, haversineMiles } from './src/js/rank.js';
+import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, fmtDate, mapSVG } from './src/js/render.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const TODAY = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
-const orgs = read('./data/orgs.json').map((o) => ({ ...o, updated: TODAY }));
+const orgs = read('./data/orgs.json').map((o) => ({ ...o, updated: TODAY })).sort((a, b) => a.name.localeCompare(b.name));
 const sites = read('./data/sites.json');
 const { cities } = read('./data/places.json');
-const { issue, events } = read('./data/events.json');
+const EV = read('./data/events.json');
+const { issue, events } = EV;
 
 const OUT = new URL('./dist/', import.meta.url);
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const pages = []; // for sitemap and llms.txt
+const pages = [];
 function emit(path, html, meta) {
   writeFileSync(new URL('.' + path, OUT), html);
   if (meta) pages.push({ path, ...meta });
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const sitesOf = (org) => sites.filter((s) => s.org === org.id);
+const azSites = sites.filter((s) => !s.cityOnly); // street-address sites from the address table
 const orgById = Object.fromEntries(orgs.map((o) => [o.id, o]));
 const list = (arr) => arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + (arr.length > 2 ? ',' : '') + ' and ' + arr.at(-1);
-const siteCities = [...new Set(sites.map((s) => s.city))]; // includes Scottsdale
+const siteCities = [...new Set(azSites.map((s) => s.city))];
 const PHOENIX = cities.find((c) => c.name === 'Phoenix');
+const lastUpdated = `<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}, ${TODAY.slice(0, 4)}</time>.</p>`;
+const clip = (s, n = 155) => (s.length > n ? s.slice(0, n - 3).replace(/\s+\S*$/, '') + '...' : s);
+const waysLower = (org) => waysText(org).toLowerCase().replace(/ · /g, ', ');
 
 function faqBlock(qas) {
   return `<section aria-labelledby="faq"><h2 id="faq">Questions</h2><dl class="faq">${qas.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></section>`;
 }
-const verifyBadge = (org) => `<p class="badge"><strong>501(c)(3) status: Verification preview.</strong> <span>We have not checked ${esc(org.name)}'s EIN yet.</span> <a href="${IRS_TEOS}" rel="noopener">Look it up in the IRS Tax Exempt Organization Search</a></p>`;
-const taxNote = `<p class="taxnote">${esc(TAX_NOTE)}</p>`;
-const siteLi = (s, org, n) => `<li><span class="pin" aria-hidden="true">${n}</span><div><p><strong>${esc(s.name)}</strong></p><p>${esc(address(s))}</p>${org.siteNote ? `<p class="meta">${esc(org.siteNote)}</p>` : ''}<p class="meta">${esc(SITE_NOTE)}</p></div></li>`;
-// Map that fits a set of sites (no "you" pin, no radius ring).
+const verifyBadge = (org) => `<div class="badge"><strong>501(c)(3) status: Verification preview</strong>We have not checked ${esc(org.name)}'s EIN yet. <a href="${IRS_TEOS}" rel="noopener">Look it up in the IRS Tax Exempt Organization Search</a></div>`;
+const taxNote = `<p class="taxnote"><strong>Giving in 2026.</strong> ${esc(TAX_NOTE)}</p>`;
+const siteLi = (s, org, n) => `<li><span class="pin" aria-hidden="true">${n}</span><div><p><strong>${esc(s.name)}</strong></p><p>${esc(address(s))}${s.cityOnly ? ' (city center; street address not listed)' : ''}</p>${org.siteNote ? `<p class="meta">${esc(org.siteNote)}</p>` : ''}<p class="meta">${esc(SITE_NOTE)}</p></div></li>`;
+
 function areaMap(points, title) {
   if (!points.length) return '';
   const origin = { lat: points.reduce((a, p) => a + p.lat, 0) / points.length, lng: points.reduce((a, p) => a + p.lng, 0) / points.length };
   const far = Math.max(...points.map((p) => haversineMiles(origin, p)));
-  const radius = Math.max(4, Math.ceil(far * 1.35));
-  return mapSVG({ origin, radius, points, cities, you: false, ring: false, title });
+  if (far > 80) return '';
+  return mapSVG({ origin, radius: Math.max(4, Math.ceil(far * 1.35)), points, cities, you: false, ring: false, title });
 }
+const causeCount = (c) => orgs.filter((o) => o.cause === c).length;
 
-// ---------- Home: the finder ----------
-// Pins are numbered in display order: featured first, then the rest.
-function pinPoints(r) {
-  return [...r.featured, ...r.local].map((x, i) => ({ n: i + 1, id: x.org.id, name: x.org.name, lat: x.site.lat, lng: x.site.lng }));
-}
+// ---------- Home ----------
 function home() {
-  const def = rank({ orgs, sites, origin: PHOENIX, intents: [], causes: [] });
-  const count = def.featured.length + def.local.length;
-  const pts = pinPoints(def);
-  const sponsored = sortEvents(events.filter((e) => e.sponsored), cities, PHOENIX).sort((a, b) => a.miles - b.miles);
+  const sponsored = sortEvents(events.filter((e) => e.sponsored), cities, PHOENIX);
   const volunteerEvents = sortEvents(events.filter((e) => e.kind === 'volunteer'), cities, PHOENIX);
-  const pill = (name, value, label, type = 'checkbox', checked = false) =>
-    `<label class="pill"><input type="${type}" name="${name}" value="${value}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
-  const causePills = Object.entries(CAUSES).filter(([k]) => orgs.some((o) => o.cause === k)).map(([k, v]) => pill('cause', k, v)).join('');
+  const def = rank({ orgs, sites, origin: PHOENIX, intents: [], causes: [] });
+  const featured = def.featured;
+  const featuredIds = new Set(featured.map((x) => x.org.id));
+  const reaches = [...new Set(orgs.map((o) => o.reach))].sort();
+  const nearOptions = [...new Set(sites.map((s) => `${s.city}, ${s.state}`))].sort();
   const body = `
-<section class="finder" aria-labelledby="find-title"><div class="wrap">
-<h1 id="find-title">Find places to volunteer or give near you</h1>
-<form id="finder" novalidate>
-<p class="sentence"><span>I want to</span>
-<span class="group" role="group" aria-label="I want to">${pill('intent', 'volunteer', 'volunteer')}${pill('intent', 'donate', 'donate')}</span>
-<span>near</span>
-<span class="where"><label for="where" class="visually-hidden">City or ZIP</label><input type="text" id="where" name="where" autocomplete="postal-code" placeholder="City or ZIP" enterkeyhint="search"><button type="submit" class="btn-dark">Search</button></span></p>
-<p class="sentence"><span>or</span> <span class="where"><button type="button" id="use-location">Use my location</button><button type="button" id="preset-phoenix">Phoenix, AZ</button></span></p>
-<p class="sentence"><span>within</span>
-<span class="group" role="radiogroup" aria-label="Distance">${RANKING.radii.map((r) => pill('radius', r, `${r} mi`, 'radio', r === RANKING.defaultRadius)).join('')}</span></p>
-<fieldset class="causes"><legend>Causes</legend>${causePills}</fieldset>
+<section class="panel" aria-labelledby="hero-title" style="margin-top:var(--s-6)">
+<div class="hero" style="margin-top:0">
+<div>
+<p class="eyebrow">Nonprofit Star / Nonprofit directory</p>
+<h1 id="hero-title">Find a nonprofit you care about.</h1>
+<p class="lede">Discover nonprofits working on hunger, animal welfare, education, the environment and children's well-being. Choose where and how you want to help.</p>
+<form id="hero-search" role="search">
+<label for="hero-q">Search by organization or mission</label>
+<div class="search-row"><input type="search" id="hero-q" placeholder="Try food rescue or classroom supplies"><button class="btn btn-ink" type="submit">Search directory</button></div>
 </form>
-<p class="finder-note">Your exact location stays in this browser. We only use it to measure distances.</p>
-</div></section>
-<div class="wrap results-layout">
-<div class="results-col" id="results" aria-live="polite">
-<p class="status" id="status">${count} places to volunteer or give within ${def.radius} miles of Phoenix</p>
-<div class="status-note meta" id="status-note">${def.widened ? `Fewer than ${RANKING.minResults} places are within ${RANKING.defaultRadius} miles, so we widened the search to ${def.radius} miles.` : ''}</div>
-<section aria-labelledby="sponsored-title">
-<h2 id="sponsored-title" class="section-label">Sponsored events near you</h2>
-<ul class="ev-strip" id="sponsored">${sponsored.slice(0, 3).map(({ e, miles }) => eventCard(e, miles)).join('')}</ul>
+<p class="near-row"><span>Looking nearby?</span><button type="button" class="btn" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button></p>
+<div class="hero-count"><p><b>${orgs.length}</b> nonprofits currently listed</p><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
+</div>
+<div class="collage">
+<figure><img src="/media/hero-education.jpg" alt="Children sitting together in a classroom" width="211" height="197"><figcaption>Education</figcaption></figure>
+<figure><img src="/media/hero-food.jpg" alt="Volunteers handing out food boxes" width="161" height="77"><figcaption>Food</figcaption></figure>
+<figure><img src="/media/hero-environment.jpg" alt="Hands holding a seedling in soil" width="161" height="77"><figcaption>Environment</figcaption></figure>
+</div>
+</div>
 </section>
-<div id="featured-wrap"${def.featured.length ? '' : ' hidden'}><section class="featured" aria-labelledby="featured-title"><h2 id="featured-title" class="section-label">Featured</h2><p class="meta">Sample placements that show how paid listings look. These organizations are not paying customers.</p><ul class="listing" id="featured">${def.featured.map((x, i) => card(x, { featured: true, n: i + 1 })).join('')}</ul></section></div>
-<h2 id="all-title" class="section-label">All matches</h2>
-<ul class="listing" id="list" aria-labelledby="all-title">${def.local.map((x, i) => card(x, { n: def.featured.length + i + 1 })).join('')}</ul>
-<div id="remote-wrap"${def.remote.length ? '' : ' hidden'}><h2 class="remote-title">Nationwide or online</h2><ul class="listing" id="remote">${def.remote.map((x) => card(x)).join('')}</ul></div>
-</div>
-<aside class="map-col">
-<figure class="map-panel" style="margin:0 0 var(--s-5)"><div id="map">${mapSVG({ origin: PHOENIX, radius: def.radius, points: pts, cities, title: `Map of ${count} places near Phoenix` })}</div>
-<figcaption class="map-cap" id="map-cap">Numbers match the list. Positions are approximate.</figcaption></figure>
-<section class="aside-block" aria-labelledby="ve-title"><h2 id="ve-title">Volunteer events near you</h2><p class="meta">Sample events from the Phoenix Weekly sample issue, by date and distance.</p><ul class="ev-list" id="vol-events">${volunteerEvents.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul></section>
-<form class="optin" id="optin" novalidate aria-labelledby="optin-title">
-<h2 id="optin-title">Phoenix Weekly email</h2>
+
+<h2>Explore by cause</h2>
+<div class="tiles">${Object.entries(CAUSES).map(([k, v]) => `<a class="tile" href="/${k}.html"><img src="/media/cause-${k}.jpg" alt="" width="180" height="116"><span><small>${causeCount(k)} organizations</small><b>${v}</b></span></a>`).join('')}</div>
+
+<h2>This week near you</h2>
+<div class="week">
+<section aria-labelledby="sp-title"><h3 id="sp-title" class="visually-hidden">Sponsored events near you</h3><div id="sponsored">${sponsored.map(({ e, miles }) => eventCard(e, miles)).join('')}</div>
+<p class="meta" style="margin-top:var(--s-2)">Sponsored events near you. Sample events, shown the same way they appear in the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>.</p></section>
+<section aria-labelledby="ve-title" class="box">
+<h3 id="ve-title" style="font-size:var(--fs-2)">Volunteer events near you</h3>
+<p class="meta">Sample events, sorted by date and distance.</p>
+<ul class="ev-list" id="vol-events">${volunteerEvents.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
+<form class="optin" id="optin" novalidate>
 <label class="check"><input type="checkbox" id="optin-check"> Send me upcoming volunteer events near me.</label>
-<div class="email-row" id="optin-fields" hidden>
-<div class="field"><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div>
-<button type="submit" class="btn-dark">Subscribe</button>
-</div>
+<div class="email-row" id="optin-fields" hidden><div><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
 <p class="meta" id="optin-msg" role="status"></p>
-<p class="meta">Matched by area only. Demo: no email is sent. <a href="/privacy.html">Privacy</a></p>
+<p class="meta" style="margin:0">Matched by area only. Demo: no email is sent. <a href="/privacy.html">Privacy</a></p>
 </form>
-</aside>
+</section>
 </div>
-<dialog id="intent" class="intent-dlg" aria-labelledby="intent-title">
+
+<h2 id="match">Find your giving match</h2>
+<form class="filters" id="finder" novalidate>
+<div><label for="f-q">Search</label><input type="search" id="f-q" name="q" placeholder="Name or mission"></div>
+<div><label for="f-cause">Cause</label><select id="f-cause" name="cause"><option value="">All causes</option>${Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+<div><label for="f-reach">Program reach</label><select id="f-reach" name="reach"><option value="">All regions</option>${reaches.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
+<div><label for="f-way">Way to give</label><select id="f-way" name="way"><option value="">All ways to give</option><option value="volunteer">Volunteer time</option><option value="donate">Money or food</option></select></div>
+<div><label for="f-near">Near (city or ZIP)</label><input type="text" id="f-near" name="near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="near-list">${nearOptions.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
+<div><label for="f-radius">Within</label><select id="f-radius" name="radius">${RANKING.radii.map((r) => `<option value="${r}"${r === RANKING.defaultRadius ? ' selected' : ''}>${r} miles</option>`).join('')}</select></div>
+<div class="actions"><button type="submit" class="btn btn-ink">Search</button><button type="button" class="btn btn-black" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button><button type="reset" class="btn">Reset</button></div>
+</form>
+<p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
+<div id="results" aria-live="polite">
+<p class="status" id="status">${orgs.length} organizations</p>
+<div class="status-note" id="status-note"></div>
+<div id="featured-wrap"${featured.length ? '' : ' hidden'}><h3 class="group-title" style="margin-top:0">Featured</h3><p class="meta">Sample placements that show how paid listings look. These organizations are not paying customers.</p><ul class="grid" id="featured">${featured.map((x) => card(x.org, { sites: sitesOf(x.org), featured: true })).join('')}</ul></div>
+<h3 class="group-title" id="list-title">All organizations</h3>
+<ul class="grid" id="list">${orgs.filter((o) => !featuredIds.has(o.id)).map((o) => card(o, { sites: sitesOf(o) })).join('')}</ul>
+<div id="remote-wrap" hidden><h3 class="group-title">Nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
+</div>
+
+<dialog id="intent" aria-labelledby="intent-title">
 <form method="dialog" id="intent-form">
-<div class="dlg-top"><img src="/media/mark-128.png" width="56" height="56" alt=""><h2 id="intent-title">What brings you here?</h2></div>
-<div class="dlg-body">
+<img class="mark" src="/media/mark-128.png" alt="" width="48" height="48">
+<p class="eyebrow">Welcome</p>
+<h2 id="intent-title">What brings you here?</h2>
 <p>Pick one or both. You can change this later.</p>
 <label class="choice"><input type="checkbox" name="pick" value="volunteer"><span><b>Volunteer</b>Give your time at a place near you</span></label>
-<label class="choice"><input type="checkbox" name="pick" value="donate"><span><b>Donate</b>Give money or food to a local nonprofit</span></label>
-<div class="row"><button type="submit" class="btn-dark" value="save">Show places</button><button type="button" class="btn-link" id="intent-skip">Skip</button></div>
-</div>
+<label class="choice"><input type="checkbox" name="pick" value="donate"><span><b>Donate</b>Give money or food to a nonprofit</span></label>
+<div class="row"><button type="submit" class="btn btn-ink" value="save">Show my matches</button><button type="button" class="btn-link" id="intent-skip">Skip</button></div>
 </form>
 </dialog>`;
-  const title = 'Volunteer or donate near you in Phoenix, Tempe and Scottsdale | Nonprofit Star';
-  const description = 'Find places to volunteer or give near you. Enter a city or ZIP to see nonprofits by distance, with addresses and links to their own websites.';
+  const title = 'Find a nonprofit to volunteer with or donate to near you | Nonprofit Star';
+  const description = `Search ${orgs.length} nonprofits by cause, location and way to give. See places to volunteer near you in Phoenix, Tempe, Scottsdale and Surprise.`;
   const graph = [
     S.siteOrg(), S.website(),
     S.webPage('CollectionPage', '/', title, description, {
-      mainEntity: { '@type': 'ItemList', itemListElement: orgs.map((o, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${o.id}.html`), name: o.name })) },
+      mainEntity: { '@type': 'ItemList', numberOfItems: orgs.length, itemListElement: orgs.map((o, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${o.id}.html`), name: o.name })) },
     }),
-    ...orgs.map((o) => S.ngo(o, sitesOf(o))),
     ...events.map((e) => S.sampleEvent(e, cities)),
   ];
-  emit('/index.html', layout({ path: '/', title, description, body, jsonld: [S.ctx(graph)], scripts: ['/js/app.js'], wide: true }), { title: 'Find places to volunteer or give near you', priority: '1.0' });
+  emit('/index.html', layout({ path: '/index.html', title, description, body, jsonld: [S.ctx(graph)], scripts: ['/js/app.js', '/js/optin.js'], bare: true }), { title: 'Find a nonprofit you care about', priority: '1.0' });
 }
 
 // ---------- Organization profiles ----------
 function orgPage(org) {
   const ss = sitesOf(org);
+  const local = ss.filter((s) => !s.cityOnly);
+  const cityOnly = ss.filter((s) => s.cityOnly);
+  const cityList = list([...new Set(cityOnly.map((s) => `${s.city}, ${s.state}`))]);
   const path = `/org-${org.id}.html`;
-  const vol = ss.filter((s) => s.volunteer);
-  const answer = vol.length
-    ? `${org.name} takes volunteers at ${list(vol.map((s) => `${s.name}, ${address(s)}`))}.`
-    : `${org.name} has no Arizona site listed; you can help online through ${actionUrl(org).replace(/^https?:\/\//, '')}.`;
-  const giveWays = org.ways.map((w) => WAYS[w]).join(', ').toLowerCase();
+  const url = actionUrl(org);
+  const vol = local.filter((s) => s.volunteer);
+  let answer;
+  if (vol.length) answer = `${org.name} takes volunteers at ${list(vol.map((s) => `${s.name}, ${address(s)}`))}.` + (cityOnly.length ? ` It also lists sites in ${cityList}.` : '');
+  else if (cityOnly.length) answer = `${org.name} lists volunteer sites in ${cityList}. Ways to give: ${waysLower(org)}.`;
+  else answer = `${org.name} is a nonprofit with ${org.reach.toLowerCase()} program reach. You can support it with ${waysLower(org)} through ${host(org.website)}.`;
   const qas = [
-    [`Where can I volunteer with ${org.name} in Arizona?`, vol.length ? `At ${list(vol.map((s) => `${s.name} (${address(s)})`))}. ${org.siteNote ? org.siteNote + ' ' : ''}${SITE_NOTE}` : 'No Arizona site is listed yet.'],
-    [`How can I help ${org.name}?`, `Ways to help listed for ${org.name}: ${giveWays}. Use the links to ${actionUrl(org).replace(/^https?:\/\/(www\.)?/, '')} to sign up or give.`],
+    [`Where can I volunteer with ${org.name}?`, vol.length ? `At ${list(vol.map((s) => `${s.name} (${address(s)})`))}. ${org.siteNote ? org.siteNote + ' ' : ''}${SITE_NOTE}` : org.ways.includes('Time') ? `${org.name} lists volunteer time as a way to help. Check ${host(org.website)} for current opportunities.` : `${org.name} does not list volunteer time as a way to help in our directory.`],
+    [`How can I give to ${org.name}?`, `Ways to give listed for ${org.name}: ${waysLower(org)}. Use ${host(url)} to give or sign up.`],
     [`Are donations to ${org.name} tax-deductible?`, `We have not verified ${org.name}'s 501(c)(3) status yet. You can check it in the IRS Tax Exempt Organization Search. ${TAX_NOTE}`],
     [`Does ${SITE_NAME} handle donations or volunteer sign-ups?`, `No. ${SITE_NAME} links to ${org.name}'s own website. We do not process money or applications.`],
-    [`Do I need experience to volunteer with ${org.name}?`, `Requirements vary by site and shift, and we have not confirmed them. Check the sign-up details on ${actionUrl(org).replace(/^https?:\/\/(www\.)?/, '')} before you go.`],
   ];
   const cr = [['/', 'Home'], [`/${org.cause}.html`, CAUSES[org.cause]], [path, org.name]];
-  const url = actionUrl(org);
-  const pts = ss.map((st, i) => ({ n: i + 1, id: org.id, name: st.name, lat: st.lat, lng: st.lng }));
+  const pts = local.map((st, i) => ({ n: i + 1, id: org.id, name: st.name, lat: st.lat, lng: st.lng }));
+  const map = areaMap(pts, `Map of ${org.name} sites in Arizona`);
   const body = `${crumbs(cr)}
 <header class="page-head">
-<p class="card-tags">${esc(CAUSES[org.cause])} · ${esc(org.reach)}</p>
+<p class="eyebrow">${esc(org.tagline)} · ${esc(CAUSES[org.cause])}</p>
 <h1>${esc(org.name)}</h1>
 <p class="answer">${esc(answer)}</p>
 </header>
-<div class="profile">
+<div class="two">
 <article>
 <p>${esc(org.description)} ${org.chapter ? `Arizona sites are run by the local chapter, ${esc(org.chapter)}.` : ''}</p>
 <h2>Where to volunteer</h2>
-${ss.length ? `<ul class="sites">${ss.map((st, i) => siteLi(st, org, i + 1)).join('')}</ul>` : '<p>No Arizona site listed.</p>'}
+${ss.length ? `<ul class="sites">${ss.map((st, i) => siteLi(st, org, i + 1)).join('')}</ul>` : `<p>No local site is listed. Program reach: ${esc(org.reach)}.</p>`}
 <h2>Ways to give</h2>
-<p class="ways">${org.ways.map((w) => `<span>${esc(WAYS[w])}</span>`).join('')}</p>
+<ul class="ways">${org.ways.map((w) => `<li>${esc(WAYS[w])}</li>`).join('')}</ul>
+<p>Program reach: ${esc(org.reach)}</p>
 ${taxNote}
 ${faqBlock(qas)}
-<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}, ${TODAY.slice(0, 4)}</time>. Source: the organization's website and our directory listing.</p>
+${lastUpdated}
 </article>
-<aside>
-<div class="side-box">
-${ss.length ? `<div>${areaMap(pts, `Map of ${org.name} sites`)}</div><p class="map-cap">Numbers match the site list. Positions are approximate.</p>` : ''}
+<aside class="side"><div class="box">
+${map ? `${map}<p class="map-cap">Numbers match the site list. Positions are approximate.</p>` : ''}
 <div class="inner">
-<a class="btn btn-dark" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Volunteer or give on ${esc(host(url))}</a>
+<a class="btn btn-ink btn-wide" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Volunteer or give on ${esc(host(url))}</a>
 ${verifyBadge(org)}
-<p class="meta">Official website: <a href="${esc(org.website)}" rel="noopener">${esc(host(org.website))}</a>${org.localWebsite ? `<br>Arizona chapter: <a href="${esc(org.localWebsite)}" rel="noopener">${esc(host(org.localWebsite))}</a>` : ''}</p>
-</div>
-</div>
-</aside>
+<p class="meta" style="margin:0">Official website: <a href="${esc(org.website)}" rel="noopener">${esc(host(org.website))}</a>${org.localWebsite ? `<br>Arizona chapter: <a href="${esc(org.localWebsite)}" rel="noopener">${esc(host(org.localWebsite))}</a>` : ''}</p>
+</div></div></aside>
 </div>`;
   const title = `${org.name}: where to volunteer and how to give | Nonprofit Star`;
-  const description = answer.length > 155 ? answer.slice(0, 152) + '...' : answer;
+  const description = clip(answer);
   emit(path, layout({ path, title, description, body, jsonld: [S.ctx([
     S.webPage('ProfilePage', path, title, description, { mainEntity: { '@id': S.orgId(org) }, dateModified: TODAY }),
     S.ngo(org, ss), S.breadcrumbs(cr), S.faqPage(qas),
   ])] }), { title: `${org.name}: where to volunteer and how to give`, priority: '0.8' });
 }
 
-// ---------- Listing pages (cause, city × cause, city × intent) ----------
+// ---------- Listing pages ----------
 const CAUSE_PHRASE = {
-  food: (c) => `Volunteer with food banks and meal programs in ${c}`,
+  food: (c) => `Volunteer at a food bank or meal program in ${c}`,
   animals: (c) => `Volunteer with animals in ${c}`,
   environment: (c) => `Volunteer for cleanups in ${c}`,
   children: (c) => `Volunteer with children's charities in ${c}`,
+  education: (c) => `Volunteer in education in ${c}`,
 };
 
-function listingPage({ path, h1, title, rows, intent, cr, extraQ = [] }) {
-  // rows: [{org, site}]
-  const first = rows.slice(0, 3);
-  const lead = intent === 'donate'
-    ? `You can give to ${list(first.map(({ org, site }) => `${org.name} (${site.name}, ${address(site)})`))}${rows.length > 3 ? ` and ${rows.length - 3} more listed below` : ''}.`
-    : `You can volunteer at ${list(first.map(({ org, site }) => `${org.name}'s ${site.name}, ${address(site)}`))}${rows.length > 3 ? `, plus ${rows.length - 3} more listed below` : ''}.`;
-  const answer = lead;
+function listingPage({ path, h1, title, answer, rows, intent, cr, extraQ = [], eyebrow }) {
   const qas = [
     ...extraQ,
     ['How do I sign up?', `Sign up on each organization's own website. ${SITE_NAME} links to it and does not handle sign-ups or donations.`],
-    ['Are the hours listed?', `No. ${SITE_NOTE}`],
-    ['Are donations to these organizations tax-deductible?', `We have not verified 501(c)(3) status for these listings yet. You can check each organization in the IRS Tax Exempt Organization Search. ${TAX_NOTE}`],
+    ['Are hours listed?', `No. ${SITE_NOTE}`],
+    ['Are donations to these organizations tax-deductible?', `We have not verified 501(c)(3) status for these listings yet. You can check each one in the IRS Tax Exempt Organization Search. ${TAX_NOTE}`],
   ];
-  const items = rows.map(({ org, site }, i) => card({ org, site, miles: null, siteCount: 1 }, { intents: intent ? [intent] : [], n: i + 1 })).join('');
-  const pts = rows.map(({ org, site }, i) => ({ n: i + 1, id: org.id, name: `${org.name}, ${site.name}`, lat: site.lat, lng: site.lng }));
+  const items = rows.map(({ org, site }) => card(org, { sites: site ? [site] : sitesOf(org), intents: intent ? [intent] : [] })).join('');
+  const localRows = rows.filter((r) => r.site && !r.site.cityOnly);
+  const pts = localRows.map(({ org, site }, i) => ({ n: i + 1, id: org.id, name: `${org.name}, ${site.name}`, lat: site.lat, lng: site.lng }));
+  const map = pts.length ? areaMap(pts, `Map of ${h1}`) : '';
+  const siteList = localRows.map(({ org, site }, i) => `<li><span class="pin" aria-hidden="true">${i + 1}</span><div><p><strong>${esc(org.name)}</strong>, ${esc(site.name)}</p><p>${esc(address(site))}</p></div></li>`).join('');
   const body = `${crumbs(cr)}
 <header class="page-head">
+${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}
 <h1>${esc(h1)}</h1>
 <p class="answer">${esc(answer)}</p>
-<p><a href="/">Sort these by distance from your location</a></p>
+<p><a class="btn btn-ink" href="/#match">Sort by distance from your location</a></p>
 </header>
-<div class="profile">
+<div class="${map ? 'two' : ''}">
 <div>
-<h2 class="section-label">${rows.length} ${rows.length === 1 ? 'site' : 'sites'}</h2>
-<ul class="listing">${items}</ul>
-${taxNote}
+<h2 class="group-title" style="margin-top:0">${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}</h2>
+<ul class="grid"${map ? ' style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"' : ''}>${items}</ul>
+<div style="margin-top:var(--s-6)">${taxNote}</div>
 ${faqBlock(qas)}
-<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}, ${TODAY.slice(0, 4)}</time>.</p>
+${lastUpdated}
 </div>
-<aside><div class="side-box">${areaMap(pts, `Map of ${h1}`)}<p class="map-cap">Numbers match the list. Positions are approximate.</p></div></aside>
+${map ? `<aside class="side"><div class="box">${map}<p class="map-cap">Numbers match the site list. Positions are approximate.</p><div class="inner"><ul class="sites" style="margin:0">${siteList}</ul></div></div></aside>` : ''}
 </div>`;
-  const full = `${h1}: ${answer}`;
-  const description = full.length > 155 ? full.slice(0, 152) + '...' : full;
-  const placeGraph = rows.map(({ org }) => org).filter((o, i, a) => a.indexOf(o) === i).map((o) => S.ngo(o, sitesOf(o)));
+  const description = clip(`${h1}: ${answer}`);
+  const uniq = [...new Map(rows.map(({ org }) => [org.id, org])).values()];
   emit(path, layout({ path, title: `${title} | Nonprofit Star`, description, body, jsonld: [S.ctx([
     S.webPage('CollectionPage', path, title, description, { dateModified: TODAY,
-      mainEntity: { '@type': 'ItemList', itemListElement: rows.map(({ org }, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${org.id}.html`), name: org.name })) } }),
-    ...placeGraph, S.breadcrumbs(cr), S.faqPage(qas),
+      mainEntity: { '@type': 'ItemList', itemListElement: uniq.map((org, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${org.id}.html`), name: org.name })) } }),
+    ...(pts.length ? [...new Map(localRows.map(({ org }) => [org.id, org])).values()].map((o) => S.ngo(o, sitesOf(o))) : []), S.breadcrumbs(cr), S.faqPage(qas),
   ])] }), { title, priority: '0.7' });
 }
 
 function causePages() {
   for (const [cause, label] of Object.entries(CAUSES)) {
-    const rows = sites.filter((s) => orgById[s.org].cause === cause).map((s) => ({ org: orgById[s.org], site: s }));
-    if (!rows.length) continue; // no empty pages
-    listingPage({ path: `/${cause}.html`, h1: `${label}: places to volunteer and give in the Phoenix area`,
-      title: `${label} nonprofits to volunteer with in the Phoenix area`, rows, cr: [['/', 'Home'], [`/${cause}.html`, label]] });
+    const os = orgs.filter((o) => o.cause === cause);
+    if (!os.length) continue;
+    const localRows = os.flatMap((o) => sitesOf(o).filter((s) => !s.cityOnly).map((s) => ({ org: o, site: s })));
+    const answer = localRows.length
+      ? `${os.length} ${label.toLowerCase()} nonprofits are listed. In the Phoenix area you can volunteer at ${list(localRows.slice(0, 3).map(({ org, site }) => `${org.name}'s ${site.name}, ${address(site)}`))}.`
+      : `${os.length} ${label.toLowerCase()} nonprofits are listed, including ${list(os.slice(0, 3).map((o) => o.name))}. None lists an Arizona volunteer site yet, so you can give or help online.`;
+    listingPage({ path: `/${cause}.html`, h1: `${label} nonprofits`, title: `${label} nonprofits to volunteer with or donate to`, answer, eyebrow: `${os.length} organizations`,
+      rows: os.map((o) => ({ org: o, site: localRows.find((r) => r.org === o)?.site })), cr: [['/', 'Home'], [`/${cause}.html`, label]] });
   }
 }
 
-const cityPages = []; // for places.html
+const cityPages = [];
 function cityPagesAll() {
   for (const city of siteCities) {
-    const cs = sites.filter((s) => s.city === city);
+    const cs = azSites.filter((s) => s.city === city);
     const citySlug = slug(city);
     for (const cause of Object.keys(CAUSES)) {
       const rows = cs.filter((s) => orgById[s.org].cause === cause && s.volunteer).map((s) => ({ org: orgById[s.org], site: s }));
       if (!rows.length) continue;
       const h1 = CAUSE_PHRASE[cause](city);
       const path = `/${cause}-${citySlug}.html`;
-      listingPage({ path, h1, title: h1, rows, intent: 'volunteer', cr: [['/', 'Home'], [`/volunteer-${citySlug}.html`, city], [path, CAUSES[cause]]],
-        extraQ: [[`Where can I ${h1.toLowerCase().replace(` in ${city.toLowerCase()}`, '')} in ${city}?`, `At ${list(rows.map(({ org, site }) => `${org.name}'s ${site.name}, ${address(site)}`))}.`]] });
+      const answer = `You can volunteer at ${list(rows.map(({ org, site }) => `${org.name}'s ${site.name}, ${address(site)}`))}.`;
+      listingPage({ path, h1, title: h1, answer, rows, intent: 'volunteer', eyebrow: `${CAUSES[cause]} · ${city}, AZ`,
+        cr: [['/', 'Home'], [`/volunteer-${citySlug}.html`, city], [path, CAUSES[cause]]],
+        extraQ: [[`Where can I ${h1.charAt(0).toLowerCase() + h1.slice(1).replace(` in ${city}`, '')} in ${city}?`, answer.replace('You can volunteer at ', 'At ')]] });
       cityPages.push({ city, path, h1 });
     }
     const vol = cs.filter((s) => s.volunteer).map((s) => ({ org: orgById[s.org], site: s }));
     if (vol.length) {
       const path = `/volunteer-${citySlug}.html`;
       const h1 = `Where to volunteer in ${city}`;
-      listingPage({ path, h1, title: `${h1}, AZ`, rows: vol, intent: 'volunteer', cr: [['/', 'Home'], ['/places.html', 'By city'], [path, city]],
+      const answer = `You can volunteer at ${list(vol.slice(0, 3).map(({ org, site }) => `${org.name}'s ${site.name}, ${address(site)}`))}${vol.length > 3 ? `, plus ${vol.length - 3} more listed below` : ''}.`;
+      listingPage({ path, h1, title: `${h1}, AZ`, answer, rows: vol, intent: 'volunteer', eyebrow: `${city}, AZ`, cr: [['/', 'Home'], ['/places.html', 'By city'], [path, city]],
         extraQ: [[`Where can I volunteer in ${city}?`, `${list(vol.map(({ org, site }) => `${org.name} at ${address(site)}`))}.`]] });
       cityPages.push({ city, path, h1 });
     }
@@ -264,116 +288,199 @@ function cityPagesAll() {
     if (don.length) {
       const path = `/donate-${citySlug}.html`;
       const h1 = `Where to donate in ${city}`;
-      listingPage({ path, h1, title: `${h1}, AZ`, rows: don, intent: 'donate', cr: [['/', 'Home'], ['/places.html', 'By city'], [path, `Donate in ${city}`]],
+      const answer = `You can give to ${list(don.slice(0, 3).map(({ org, site }) => `${org.name} (${site.name}, ${address(site)})`))}${don.length > 3 ? ` and ${don.length - 3} more listed below` : ''}.`;
+      listingPage({ path, h1, title: `${h1}, AZ`, answer, rows: don, intent: 'donate', eyebrow: `${city}, AZ`, cr: [['/', 'Home'], ['/places.html', 'By city'], [path, `Donate in ${city}`]],
         extraQ: [[`Which nonprofits with a site in ${city} accept donations?`, `${list([...new Set(don.map(({ org }) => org.name))])}.`]] });
       cityPages.push({ city, path, h1 });
     }
   }
   const body = `${crumbs([['/', 'Home'], ['/places.html', 'By city']])}
-<header class="page-head">
-<h1>Places to volunteer and give, by city</h1>
-<p class="answer">We list ${sites.length} volunteer sites from ${orgs.length} nonprofits in ${list(siteCities)}, Arizona.</p>
-</header>
+<header class="page-head"><h1>Places to volunteer and give, by city</h1>
+<p class="answer">We list ${azSites.length} Arizona volunteer sites from ${new Set(azSites.map((s) => s.org)).size} nonprofits in ${list(siteCities)}.</p></header>
 ${siteCities.map((c) => `<h2>${esc(c)}</h2><ul class="link-cols">${cityPages.filter((p) => p.city === c).map((p) => `<li><a href="${p.path}">${esc(p.h1)}</a></li>`).join('')}</ul>`).join('')}`;
   const d = `Volunteer and donation pages for ${list(siteCities)}, Arizona.`;
   emit('/places.html', layout({ path: '/places.html', title: 'Places to volunteer and give by city | Nonprofit Star', description: d, body,
     jsonld: [S.ctx([S.webPage('CollectionPage', '/places.html', 'Places by city', d), S.breadcrumbs([['/', 'Home'], ['/places.html', 'By city']])])] }), { title: 'Places to volunteer and give, by city', priority: '0.6' });
 }
 
-// ---------- Pricing, dashboard, newsletter, privacy ----------
-function pricing() {
-  const body = `<header class="page-head">
-<h1>Pricing for nonprofits</h1>
-<p class="answer">Listing on ${SITE_NAME} is free. Featured placement costs $29 a month, Premium with analytics costs $79 a month, and event promotion in the weekly newsletter costs $50 per issue.</p>
-</header>
-<div class="plans">
-<section class="plan"><h2>Basic</h2><p class="price">Free</p><p>Verified profile, appears in search and filters, links to your own donate and volunteer pages.</p></section>
-<section class="plan is-mid"><h2>Featured</h2><p class="price">$29<small>/month</small></p><p>Everything in Basic, plus a top "Featured" spot on the first page for your area and causes, and highlighting on matching recommendations.</p></section>
-<section class="plan"><h2>Premium</h2><p class="price">$79<small>/month</small></p><p>Everything in Featured, plus a dashboard (profile views, donate and volunteer clicks, frequency over time, what visitors chose in the pop-up, visitor ZIP codes) and a monthly AEO/GEO report with concrete fixes for your own website. <a href="/dashboard.html">See the sample dashboard</a>.</p></section>
+// ---------- About ----------
+function about() {
+  const body = `<header class="page-head"><h1>About Nonprofit Star</h1>
+<p class="lede">We help people discover organizations that fit the causes and communities they care about.</p></header>
+<section class="panel" aria-labelledby="purpose">
+<p class="eyebrow">Our purpose</p>
+<h2 id="purpose" style="margin-top:0">What brings us together</h2>
+<div class="trio">
+<div><h3>Our vision</h3><p>A world where anyone who wants to help can find a community that needs them.</p></div>
+<div><h3>Our mission</h3><p>Connect people and businesses with nonprofits through clear program information, thoughtful matching and direct links to nonprofit programs.</p></div>
+<div><h3>Our goal</h3><p>Help more visitors take a meaningful first step. We track visits to nonprofit websites and interest in local causes.</p></div>
 </div>
-<h2>Event promotion: $50 per issue</h2>
-<p class="prose">On top of any plan, promote an upcoming event for one week in one region, for example Phoenix Weekly. The $50 covers two placements: a spot in that week's regional newsletter, sent only to opted-in subscribers in that area, and a labeled "Sponsored" spot on the first page of the website for visitors in that area that week. Each issue has 3 to 5 sponsored spots. <a href="/arizona-issue-01.html">See the sample issue</a>.</p>
-<h2>Launch offer</h2>
-<p class="prose">Nonprofits that sign up during launch get one month of Premium free.</p>
-<h2>Fair ranking</h2>
-<p class="prose">Featured spots are capped at 3 per page and always labeled. Unpaid listings that match well rank right below. We don't take a cut of donations.</p>
-<p class="meta">Payments are not live in this demo.</p>`;
-  const qas = [['How much does it cost to list a nonprofit?', 'Basic listing is free. Featured is $29/month and Premium is $79/month.'], ['How much is event promotion?', '$50 per issue, for one week in one region, covering the newsletter and the website.']];
-  const d = 'Free Basic listing, $29/month Featured, $79/month Premium with analytics, and $50 per issue event promotion.';
-  emit('/pricing.html', layout({ path: '/pricing.html', title: 'Pricing for nonprofits | Nonprofit Star', description: d, body: body + faqBlock(qas),
-    jsonld: [S.ctx([S.webPage('WebPage', '/pricing.html', 'Pricing for nonprofits', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Pricing']]), S.faqPage(qas)])] }), { title: 'Pricing for nonprofits', priority: '0.5' });
+</section>
+<h2>Meet the team</h2>
+<div class="team">${[['paula', 'Paula'], ['bonnie', 'Bonnie'], ['daniel', 'Daniel']].map(([k, n]) => `<figure class="member"><img src="/media/team-${k}.jpg" alt="Illustrated star character for ${n}" width="300" height="297"><figcaption><b>${n}</b><span>Founder</span></figcaption></figure>`).join('')}</div>`;
+  const d = 'Nonprofit Star helps people discover organizations that fit the causes and communities they care about. Meet the founding team.';
+  emit('/about.html', layout({ path: '/about.html', title: 'About Nonprofit Star', description: d, body,
+    jsonld: [S.ctx([S.siteOrg(), S.webPage('AboutPage', '/about.html', 'About Nonprofit Star', d), S.breadcrumbs([['/', 'Home'], ['/about.html', 'About Us']])])] }), { title: 'About Nonprofit Star', priority: '0.4' });
 }
 
+// ---------- Account ----------
+function account() {
+  const body = `<header class="page-head"><h1>Your Nonprofit Star account</h1>
+<p class="lede">Browse freely as a guest or save your newsletter region and account preferences.</p>
+<p><a href="/">Continue as a guest</a></p></header>
+<div class="panels-2">
+<section class="box"><h2 style="margin-top:0;font-size:var(--fs-3)">Create account</h2><p>Choose a donor or nonprofit profile. We will show you a private login code to save.</p><button type="button" class="btn btn-black" data-open-account>Create account</button></section>
+<section class="box"><h2 style="margin-top:0;font-size:var(--fs-3)">Log in</h2><form id="login-form" novalidate><label for="code">Private login code</label><input type="text" id="code" autocomplete="one-time-code"><p style="margin-top:var(--s-3)"><button type="submit" class="btn btn-black btn-wide">Log in</button></p><p class="meta" id="login-msg" role="status"></p></form></section>
+</div>
+<dialog id="account" aria-labelledby="account-title">
+<form method="dialog" id="account-form" novalidate>
+<p class="eyebrow">Your giving profile</p>
+<h2 id="account-title">Welcome to the grove.</h2>
+<p>Tell us a little about yourself, or explore as a guest.</p>
+<div class="field"><label for="acc-name">Your name</label><input type="text" id="acc-name" name="name" autocomplete="name"></div>
+<div class="field"><label for="acc-email">Email address</label><input type="email" id="acc-email" name="email" autocomplete="email" required></div>
+<div class="field"><label for="acc-role">I am here as</label><select id="acc-role" name="role"><option>A donor</option><option>A volunteer</option><option>A nonprofit</option></select></div>
+<label class="check" style="margin-bottom:var(--s-2)"><input type="checkbox" name="agree"> <span>I agree to the <a href="/privacy.html">privacy policy</a>.</span></label>
+<label class="check"><input type="checkbox" name="news"> <span>Send me weekly nonprofit events in my region (optional).</span></label>
+<p class="meta" id="account-msg" role="status"></p>
+<div class="row"><button type="submit" class="btn btn-black">Save preferences</button><button type="button" class="btn" data-close>Explore as a guest</button></div>
+</form>
+</dialog>`;
+  const d = 'Create a Nonprofit Star account or log in to save your newsletter region and preferences. Browsing as a guest is always free.';
+  emit('/account.html', layout({ path: '/account.html', title: 'Your account | Nonprofit Star', description: d, body,
+    jsonld: [S.ctx([S.webPage('WebPage', '/account.html', 'Your account', d)])] }), { title: 'Your Nonprofit Star account', priority: '0.2' });
+}
+
+// ---------- Premiere (pricing) ----------
+function pricing() {
+  const body = `<header class="page-head"><p class="eyebrow">Nonprofit plans</p><h1>Premiere for nonprofits</h1>
+<p class="lede">Listing on ${SITE_NAME} is free. Featured placement is $29 a month, Premium with analytics is $79 a month, and event promotion is $50 per issue. Visitors always browse for free, and ${SITE_NAME} takes no share of donations.</p>
+<a class="btn btn-black" href="/dashboard.html">Explore the dashboard preview</a></header>
+<div class="plans">
+<section class="plan"><h2>Basic</h2><p class="price">Free</p><p>Submit a profile for verification, appear in cause and area filters, and link to official giving and volunteering pages.</p><a class="btn btn-black btn-wide" href="/account.html">Request Basic</a></section>
+<section class="plan is-mid"><h2>Featured</h2><p class="price">$29/month</p><p>Everything in Basic, plus labeled placement on matching area and cause pages. Up to three featured spots per page.</p><a class="btn btn-black btn-wide" href="/account.html">Request Featured</a></section>
+<section class="plan"><h2>Premium</h2><p class="price">$79/month</p><p>Everything in Featured, plus private aggregate analytics (profile views, volunteer and donate clicks, pop-up choices, visitor ZIP codes) and a monthly AEO/GEO report with concrete improvements for your website.</p><a class="btn btn-black btn-wide" href="/account.html">Request Premium</a></section>
+</div>
+<section class="box" style="margin-bottom:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">Launch offer</h2><p>New nonprofits joining during launch receive their first month of Premium free. Proposed ongoing price: $79 per month.</p><a href="/dashboard.html">See a sample Premium dashboard</a></section>
+<section class="dark"><p class="eyebrow">Available with any plan</p><h2>Event promotion · $50 per issue</h2><p class="lede">One region, one issue, one week. Your event appears in the weekly email to opted-in readers in that region and in a labeled sponsored space on its homepage.</p><a class="btn btn-aqua" href="/account.html">Request event promotion</a></section>
+<p class="meta" style="margin-top:var(--s-5)">Proposed prices in USD. Applications are reviewed before activation. No payment is collected in this prototype.</p>
+<p class="meta"><a href="/arizona-issue-01.html">Explore the weekly newsletter</a></p>`;
+  const qas = [['How much does it cost to list a nonprofit?', 'Basic listing is free. Featured is $29/month and Premium is $79/month.'], ['How much is event promotion?', '$50 per issue, for one week in one region, covering the newsletter and the homepage.']];
+  const d = 'Premiere plans for nonprofits: free Basic listing, $29/month Featured, $79/month Premium with analytics, and $50 per issue event promotion.';
+  emit('/pricing.html', layout({ path: '/pricing.html', title: 'Premiere for nonprofits: plans and pricing | Nonprofit Star', description: d, body: body + faqBlock(qas),
+    jsonld: [S.ctx([S.webPage('WebPage', '/pricing.html', 'Premiere for nonprofits', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Premiere']]), S.faqPage(qas)])] }), { title: 'Premiere for nonprofits: plans and pricing', priority: '0.5' });
+}
+
+// ---------- Dashboard ----------
 function dashboard() {
   const zips = [['85281', 'Tempe', 38], ['85008', 'Phoenix', 26], ['85004', 'Phoenix', 19], ['85251', 'Scottsdale', 14], ['85283', 'Tempe', 11]];
-  const maxZ = zips[0][2];
-  const body = `${crumbs([['/', 'Home'], ['/pricing.html', 'For nonprofits'], ['/dashboard.html', 'Sample dashboard']])}
-<h1>Premium dashboard (sample)</h1>
-<p><span class="sample-label">Illustrative numbers</span> Not real data for any organization.</p>
-<div class="stats">
-<div class="stat"><b>412</b>Profile views, last 30 days</div>
-<div class="stat"><b>57</b>Volunteer clicks</div>
-<div class="stat"><b>31</b>Donate clicks</div>
-<div class="stat"><b>9</b>Newsletter sign-ups in your area</div>
+  const body = `<header class="page-head"><p class="eyebrow">Nonprofit Star Premium</p><h1>See how people find your cause.</h1>
+<p class="lede">$79 per month · First month free for new nonprofits during launch.</p><p><a href="/pricing.html">Compare all plans</a></p></header>
+<section class="panel" aria-labelledby="dash-title">
+<div class="chart-head"><div style="flex:2 1 300px"><p class="eyebrow">Premium dashboard preview</p><h2 id="dash-title" style="margin:0">Community Food Network</h2></div>
+<div><label for="period">Reporting period</label><select id="period"><option value="30">Last 30 days</option><option value="14">Last 14 days</option><option value="7">Last 7 days</option></select></div></div>
+<p class="meta" style="margin-top:var(--s-3)">Illustrative numbers from a fictional nonprofit. Change the period or inspect a day.</p>
+<div class="kpis" id="kpis"></div>
+<div class="chart-box">
+<div class="chart-head"><h3>Daily activity</h3><div><label for="metric">Metric</label><select id="metric"><option value="views">Profile views</option><option value="volunteer">Volunteer clicks</option><option value="donate">Donate clicks</option></select></div></div>
+<div id="chart"></div>
+<p class="meta" id="range"></p>
+<label for="day">Inspect a day</label><input type="range" id="day" min="0" max="29" value="25">
+<p class="meta" id="day-out" role="status"></p>
 </div>
-<h2>What visitors chose in the pop-up</h2>
-<table><thead><tr><th scope="col">Choice</th><th scope="col">Share of visitors</th><th scope="col" style="width:45%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
-<tr><td>Volunteer</td><td>64%</td><td><div class="bar" style="width:64%"></div></td></tr>
-<tr><td>Donate</td><td>48%</td><td><div class="bar" style="width:48%"></div></td></tr>
-<tr><td>Skipped</td><td>17%</td><td><div class="bar" style="width:17%"></div></td></tr>
-</tbody></table>
-<p class="meta">Visitors can pick both, so shares add up to more than 100%.</p>
-<h2>Visitor ZIP codes</h2>
-<table><thead><tr><th scope="col">ZIP</th><th scope="col">City</th><th scope="col">Visitors</th><th scope="col" style="width:45%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
-${zips.map(([z, c, n]) => `<tr><td>${z}</td><td>${c}</td><td>${n}</td><td><div class="bar" style="width:${Math.round((n / maxZ) * 100)}%"></div></td></tr>`).join('')}
-</tbody></table>
-<p class="meta">We store a city or ZIP for each search, never exact coordinates, names or emails.</p>
-<h2>Clicks by week</h2>
-<table><thead><tr><th scope="col">Week</th><th scope="col">Views</th><th scope="col">Volunteer clicks</th><th scope="col">Donate clicks</th></tr></thead><tbody>
-<tr><td>Week 1</td><td>88</td><td>11</td><td>6</td></tr><tr><td>Week 2</td><td>97</td><td>13</td><td>7</td></tr><tr><td>Week 3</td><td>109</td><td>15</td><td>8</td></tr><tr><td>Week 4</td><td>118</td><td>18</td><td>10</td></tr>
-</tbody></table>
-<h2>Monthly AEO/GEO report</h2>
-<p class="prose">Premium members also get a monthly report on how AI search tools see their website, with a short list of fixes.</p>`;
+<div class="panels-2" style="margin-bottom:var(--s-4)">
+<div class="chart-box" style="margin:0"><h3 style="font-size:var(--fs-2)">What visitors chose in the pop-up</h3>
+<table><thead><tr><th scope="col">Choice</th><th scope="col">Share</th><th scope="col" style="width:45%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
+${[['Volunteer', 64], ['Donate', 48], ['Skipped', 17]].map(([k, v]) => `<tr><td>${k}</td><td>${v}%</td><td><div class="bar" style="width:${v}%"></div></td></tr>`).join('')}
+</tbody></table><p class="meta" style="margin:var(--s-2) 0 0">Visitors can pick both, so shares add up to more than 100%.</p></div>
+<div class="chart-box" style="margin:0"><h3 style="font-size:var(--fs-2)">Visitor ZIP codes</h3>
+<table><thead><tr><th scope="col">ZIP</th><th scope="col">City</th><th scope="col">Visitors</th><th scope="col" style="width:35%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
+${zips.map(([z, c, n]) => `<tr><td>${z}</td><td>${c}</td><td>${n}</td><td><div class="bar" style="width:${Math.round((n / zips[0][2]) * 100)}%"></div></td></tr>`).join('')}
+</tbody></table><p class="meta" style="margin:var(--s-2) 0 0">We store a city or ZIP per search, never exact coordinates, names or emails.</p></div>
+</div>
+<details><summary>View daily data</summary><div id="daily-table" style="margin-top:var(--s-3);overflow-x:auto"></div></details>
+</section>
+<section class="box" style="margin-top:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">Request a plan or event promotion</h2><p>Organizations can sign in to request plans or access member tools. <a href="/account.html">Account options</a></p><p class="meta" style="margin:0">No payment is collected in this prototype.</p></section>`;
   const d = 'Sample Premium dashboard with illustrative numbers: profile views, volunteer and donate clicks, pop-up choices and visitor ZIP codes.';
-  emit('/dashboard.html', layout({ path: '/dashboard.html', title: 'Sample Premium dashboard | Nonprofit Star', description: d, body,
-    jsonld: [S.ctx([S.webPage('WebPage', '/dashboard.html', 'Sample Premium dashboard', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'For nonprofits'], ['/dashboard.html', 'Sample dashboard']])])] }), { title: 'Sample Premium dashboard', priority: '0.4' });
+  emit('/dashboard.html', layout({ path: '/dashboard.html', title: 'See how people find your cause: Premium dashboard | Nonprofit Star', description: d, body, scripts: ['/js/dashboard.js'],
+    jsonld: [S.ctx([S.webPage('WebPage', '/dashboard.html', 'Premium dashboard preview', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Premiere'], ['/dashboard.html', 'Dashboard preview']])])] }), { title: 'Premium dashboard preview', priority: '0.4' });
 }
 
+// ---------- Newsletter ----------
 function newsletter() {
   const sorted = sortEvents(events, cities, null);
-  const sp = sorted.filter(({ e }) => e.sponsored);
+  const spot = sorted.find(({ e }) => e.sponsored)?.e;
   const rest = sorted.filter(({ e }) => !e.sponsored);
-  const body = `${crumbs([['/', 'Home'], ['/arizona-issue-01.html', `${issue.title} sample issue`]])}
-<header class="page-head">
-<h1>${esc(issue.title)}, issue ${issue.number} (sample)</h1>
-<p class="answer">${esc(issue.title)} is a free weekly email listing volunteer days, drives and cleanups in the ${esc(issue.region)}. This sample issue covers the week of ${fmtDate(issue.weekOf)}.</p>
-</header>
-<p><span class="sample-label">Sample issue</span> Every event below is an illustrative sample, not a real listing.</p>
-<h2>Sponsored</h2>
-<ul class="ev-strip">${sp.map(({ e }) => eventCard(e, null)).join('')}</ul>
-<h2>More events this week</h2>
+  const azCities = cities.filter((c) => c.state === 'AZ');
+  const cu = EV.comingUp;
+  const cuDay = new Date(cu.date + 'T00:00:00Z');
+  const body = `<header class="page-head"><p class="eyebrow">Regional events</p><h1>What's happening near you?</h1>
+<p class="lede">Choose your region to opt in to a weekly issue covering local nonprofit events across all causes. Sponsored events are labeled.</p>
+<a class="btn btn-black" href="#prefs">Choose newsletter preferences</a></header>
+<section class="box" aria-labelledby="explore"><h2 id="explore" style="margin-top:0;font-size:var(--fs-3)">Explore Arizona</h2>
+<p class="meta">Explore the cities featured in ${esc(issue.title)}. The map shows city centers. Event listings in this issue are illustrative.</p>
+<label for="city-pick">Choose a city</label><select id="city-pick" style="max-width:360px">${azCities.map((c) => `<option${c.name === 'Phoenix' ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+<div class="map-wide" id="az-map" style="margin-top:var(--s-3);border:var(--line);border-radius:var(--r-sm);overflow:hidden">${mapSVG({ origin: PHOENIX, radius: 25, cities: azCities, you: false, ring: false, aspect: 2, highlight: 'Phoenix', title: 'Map of Arizona cities around Phoenix' })}</div>
+<p class="meta" style="margin:var(--s-2) 0 0"><a id="gmaps" href="https://www.google.com/maps/search/?api=1&amp;query=Phoenix%2C%20AZ" rel="noopener">Open Phoenix in Google Maps</a></p>
+</section>
+<p class="meta" style="text-align:center;margin-top:var(--s-6)">Sample issue · Events and organizers are illustrative.</p>
+<div class="issue-wrap"><article class="issue" aria-labelledby="issue-title">
+<header class="issue-head"><div class="row"><span>Nonprofit Star</span><span>Issue #${String(issue.number).padStart(2, '0')}</span></div>
+<p class="kicker">${esc(issue.title)} · ${esc(issue.weekLabel)}</p><h2 id="issue-title">${esc(issue.headline)}</h2></header>
+<div class="issue-body">
+<p>Hi neighbor! This is the busiest week of the year for local nonprofits. Food banks need packers, shelters need coats, and the river needs a cleanup crew. Pick one thing, bring a friend, and shine where you live.</p>
+${spot ? eventCard(spot, null) : ''}
+<h3>This week near you</h3>
 <ul class="ev-list">${rest.map(({ e }) => eventRow(e, null)).join('')}</ul>
-<p class="meta">Subscribers are matched by area only. Every issue has an unsubscribe link. Demo: no email is sent.</p>`;
-  const d = `Sample issue of ${issue.title}, a weekly email of volunteer days, drives and cleanups in the ${issue.region}.`;
-  emit('/arizona-issue-01.html', layout({ path: '/arizona-issue-01.html', title: `${issue.title}, issue ${issue.number} (sample) | Nonprofit Star`, description: d, body,
-    jsonld: [S.ctx([S.webPage('WebPage', '/arizona-issue-01.html', `${issue.title} sample issue`, d), S.breadcrumbs([['/', 'Home'], ['/arizona-issue-01.html', `${issue.title} sample issue`]]), ...events.map((e) => S.sampleEvent(e, cities))])] }),
-    { title: `${issue.title} sample newsletter issue`, priority: '0.5' });
+<div class="coming"><div class="circle"><small>${cuDay.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small>${cuDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</div><p><b>Coming up: ${esc(cu.title)}</b>${esc(cu.text)}</p></div>
+<div class="taxnote"><strong>Tax tip: give before Dec 31.</strong> ${esc(TAX_NOTE)} Check an organization's status in the <a href="${IRS_TEOS}" rel="noopener">IRS Tax Exempt Organization Search</a>.</div>
+<div class="promo"><div><strong>Run a nonprofit in Arizona?</strong><br>Put your next event in front of local supporters, in this email and on our homepage, for $50.</div><a class="btn btn-ink" href="/pricing.html">Promote an event</a></div>
+</div>
+<footer class="issue-foot"><b>Shine where you live.</b>You're getting ${esc(issue.title)} because you chose Arizona and asked for upcoming events on Nonprofit Star. Sponsored spots are paid placements by nonprofits.<br><a href="#prefs">Change my area</a> · <a href="#prefs">Unsubscribe</a><br>Demo issue: events and organizers shown are sample content.</footer>
+</article></div>
+<section class="box" id="prefs" style="margin-top:var(--s-6)" aria-labelledby="prefs-title"><h2 id="prefs-title" style="margin-top:0;font-size:var(--fs-3)">Newsletter preferences</h2>
+<form class="optin" id="optin" novalidate style="margin:0">
+<label for="optin-area">Region</label><select id="optin-area" style="max-width:320px"><option>Arizona</option></select>
+<p style="margin-top:var(--s-3)"><label class="check"><input type="checkbox" id="optin-check"> Send me upcoming volunteer events near me.</label></p>
+<div class="email-row" id="optin-fields" hidden><div><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
+<p class="meta" id="optin-msg" role="status"></p><p class="meta" style="margin:0">Matched by area only. Every issue has an unsubscribe link. Demo: no email is sent.</p>
+</form></section>
+<section class="box" style="margin-top:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">For nonprofit teams</h2><p>Explore the trends behind profile visits and clicks to your website.</p><a class="btn btn-black" href="/dashboard.html">Preview the Premium dashboard</a></section>`;
+  const d = `${issue.title} is a free weekly email of volunteer days, drives and cleanups in Arizona. See the sample issue for ${issue.weekLabel}.`;
+  emit('/arizona-issue-01.html', layout({ path: '/arizona-issue-01.html', title: `${issue.title} newsletter: what's happening near you | Nonprofit Star`, description: d, body, scripts: ['/js/newsletter.js', '/js/optin.js'],
+    jsonld: [S.ctx([S.webPage('WebPage', '/arizona-issue-01.html', `${issue.title} sample issue`, d), S.breadcrumbs([['/', 'Home'], ['/arizona-issue-01.html', 'Newsletter']]), ...events.map((e) => S.sampleEvent(e, cities))])] }),
+    { title: `${issue.title} newsletter sample issue`, priority: '0.5' });
+}
+
+// ---------- Giving guide, privacy, 404 ----------
+function givingGuide() {
+  const qas = [
+    ['Can I deduct charitable gifts if I take the standard deduction?', TAX_NOTE],
+    ['How do I check whether a nonprofit is a 501(c)(3)?', `Search its name or EIN in the IRS Tax Exempt Organization Search (${IRS_TEOS}). ${SITE_NAME} shows a "Verification preview" badge until we have checked an EIN.`],
+    ['Does Nonprofit Star take a share of donations?', 'No. We link to each nonprofit\'s own website and never handle money.'],
+  ];
+  const body = `${crumbs([['/', 'Home'], ['/giving-guide.html', 'Giving guide']])}
+<header class="page-head"><h1>Giving guide</h1><p class="answer">From tax year 2026, people who take the standard deduction can deduct up to $1,000 in cash gifts to qualifying charities, or $2,000 for married couples filing jointly. This page is general information, not tax advice.</p></header>
+${taxNote}
+${faqBlock(qas)}
+${lastUpdated}`;
+  const d = 'How the 2026 charitable deduction works for people who take the standard deduction, and how to check a nonprofit\'s 501(c)(3) status. Not tax advice.';
+  emit('/giving-guide.html', layout({ path: '/giving-guide.html', title: 'Giving guide: the 2026 charitable deduction | Nonprofit Star', description: d, body,
+    jsonld: [S.ctx([S.webPage('WebPage', '/giving-guide.html', 'Giving guide', d, { dateModified: TODAY }), S.breadcrumbs([['/', 'Home'], ['/giving-guide.html', 'Giving guide']]), S.faqPage(qas)])] }), { title: 'Giving guide: the 2026 charitable deduction', priority: '0.5' });
 }
 
 function privacy() {
-  const body = `<h1>Privacy</h1>
-<div class="prose">
-<p class="answer">${SITE_NAME} keeps your exact location in your browser and never sends it to our server. Searches are logged by city or ZIP only.</p>
-<h2>What stays in your browser</h2><p>Your pop-up choice (volunteer, donate or skipped) and your coordinates if you press "Use my location". Coordinates are used to measure distances and are not stored.</p>
-<h2>What we record</h2><p>The city or ZIP you searched, the causes and intents you picked, and which organization links you clicked. Nonprofits only see aggregated counts.</p>
-<h2>Newsletter</h2><p>Opt-in only, with an unchecked box. We store your email and area. Every issue has an unsubscribe link. In this demo, no email is sent.</p>
-</div>`;
+  const body = `<header class="page-head"><h1>Privacy</h1>
+<p class="answer">${SITE_NAME} keeps your exact location in your browser and never sends it to our server. Searches are logged by city or ZIP only.</p></header>
+<div class="lede"><h2>What stays in your browser</h2><p>Your pop-up choice (volunteer, donate or skipped) and your coordinates if you press "Use my location". Coordinates are used to measure distances and are not stored.</p>
+<h2>What we record</h2><p>The city or ZIP you searched, the causes and ways to give you picked, and which organization links you clicked. Nonprofits only see aggregated counts.</p>
+<h2>Newsletter</h2><p>Opt-in only, with an unchecked box. We store your email and area. Every issue has an unsubscribe link. In this demo, no email is sent.</p></div>`;
   const d = 'How Nonprofit Star handles location, search logs and newsletter sign-ups.';
   emit('/privacy.html', layout({ path: '/privacy.html', title: 'Privacy | Nonprofit Star', description: d, body, jsonld: [S.ctx([S.webPage('WebPage', '/privacy.html', 'Privacy', d)])] }), { title: 'Privacy', priority: '0.2' });
 }
 
 function notFound() {
-  emit('/404.html', layout({ path: '/404.html', title: 'Page not found | Nonprofit Star', description: 'This page does not exist.', body: `<h1>Page not found</h1><p>This address does not match a page. <a href="/">Find places to volunteer or give near you</a> or <a href="/places.html">browse by city</a>.</p>` }));
+  emit('/404.html', layout({ path: '/404.html', title: 'Page not found | Nonprofit Star', description: 'This page does not exist.', body: '<h1>Page not found</h1><p>This address does not match a page. <a href="/">Find a nonprofit you care about</a> or <a href="/places.html">browse by city</a>.</p>' }));
 }
 
 // ---------- Crawl files ----------
@@ -382,12 +489,9 @@ function crawlFiles() {
   const line = (p) => `- [${p.title}](${SITE_ORIGIN}${p.path === '/index.html' ? '/' : p.path})`;
   const llms = `# ${SITE_NAME}
 
-> Free directory of places to volunteer and donate near you, starting with the Phoenix metro area (Phoenix, Tempe, Scottsdale and Surprise, Arizona). Each page opens with a direct answer naming the organization, the site and its street address. We link to each nonprofit's own website and never handle donations or sign-ups.
+> Free directory of ${orgs.length} nonprofits you can volunteer with or donate to, with local volunteer sites in the Phoenix area (Phoenix, Tempe, Scottsdale and Surprise, Arizona). Each page opens with a direct answer naming the organization, the site and its street address. We link to each nonprofit's own website and never handle donations or sign-ups.
 
-Facts on this site come from each organization's public website. Coordinates are approximate (about a mile). 501(c)(3) status has not been verified yet; pages say "Verification preview". Events and Featured placements are labeled as samples.
-
-## Organizations
-${byPrefix((p) => p.startsWith('/org-')).map(line).join('\n')}
+Facts come from each organization's public website. Coordinates are approximate (about a mile). 501(c)(3) status has not been verified yet; pages say "Verification preview". Events and Featured placements are labeled as samples.
 
 ## Volunteer and donate by city
 ${byPrefix((p) => /^\/(volunteer|donate)-/.test(p)).map(line).join('\n')}
@@ -398,8 +502,11 @@ ${byPrefix((p) => /^\/(food|animals|environment|children|education)-/.test(p)).m
 ## By cause
 ${byPrefix((p) => /^\/(food|animals|environment|children|education)\.html$/.test(p)).map(line).join('\n')}
 
+## Organizations
+${byPrefix((p) => p.startsWith('/org-')).map(line).join('\n')}
+
 ## Optional
-${byPrefix((p) => ['/pricing.html', '/dashboard.html', '/arizona-issue-01.html', '/places.html', '/privacy.html'].includes(p)).map(line).join('\n')}
+${byPrefix((p) => ['/giving-guide.html', '/pricing.html', '/dashboard.html', '/arizona-issue-01.html', '/places.html', '/about.html', '/privacy.html'].includes(p)).map(line).join('\n')}
 `;
   writeFileSync(new URL('./llms.txt', OUT), llms);
   writeFileSync(new URL('./robots.txt', OUT), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
@@ -410,7 +517,6 @@ ${pages.map((p) => `<url><loc>${SITE_ORIGIN}${p.path === '/index.html' ? '/' : p
 `);
 }
 
-// ---------- Assets ----------
 function assets() {
   cpSync(new URL('./src/css/', import.meta.url), new URL('./css/', OUT), { recursive: true });
   cpSync(new URL('./src/js/', import.meta.url), new URL('./js/', OUT), { recursive: true });
@@ -423,9 +529,12 @@ home();
 orgs.forEach(orgPage);
 causePages();
 cityPagesAll();
+about();
+account();
 pricing();
 dashboard();
 newsletter();
+givingGuide();
 privacy();
 notFound();
 crawlFiles();

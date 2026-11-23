@@ -3,10 +3,10 @@ import { load, save } from './store.js';
 export const KEY = 'ns:intent';
 
 export function initIntent(onChange) {
-  const dlg = document.getElementById('intent');
-  const form = document.getElementById('intent-form');
   const stored = load(KEY);
   if (stored) return stored.intents || [];
+  const dlg = document.getElementById('intent');
+  const form = document.getElementById('intent-form');
   if (!dlg?.showModal) return [];
   dlg.showModal();
   form.addEventListener('submit', (ev) => {

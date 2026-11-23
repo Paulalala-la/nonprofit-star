@@ -1,18 +1,22 @@
-// Account dialog. Opens only from the "Create account / Log in" button.
+// Account page dialog (opens only from the "Create account" button) and outbound click logging.
 const dlg = document.getElementById('account');
 const form = document.getElementById('account-form');
 const msg = document.getElementById('account-msg');
-document.querySelectorAll('[data-open-account]').forEach((b) => b.addEventListener('click', () => { msg.textContent = ''; dlg.showModal(); }));
-dlg?.querySelector('[data-close]')?.addEventListener('click', () => dlg.close());
+document.querySelectorAll('[data-open-account]').forEach((b) => b.addEventListener('click', () => { if (msg) msg.textContent = ''; dlg?.showModal(); }));
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')?.close()));
 form?.addEventListener('submit', (ev) => {
   ev.preventDefault();
   const email = form.elements.email;
   if (!email.value || !email.checkValidity()) { msg.textContent = 'Enter a valid email address.'; email.focus(); return; }
-  msg.textContent = ev.submitter?.value === 'login'
-    ? 'Log in is a preview in this demo. Nothing was sent.'
-    : 'Account creation is a preview in this demo. Nothing was saved.';
+  if (!form.elements.agree.checked) { msg.textContent = 'Tick the privacy policy box to continue.'; form.elements.agree.focus(); return; }
+  msg.textContent = 'Saved in preview only. Accounts are not live in this demo, so nothing was sent or stored.';
 });
-// Log outbound clicks by organization only (no location).
+const login = document.getElementById('login-form');
+login?.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  document.getElementById('login-msg').textContent = 'Log in is a preview in this demo. Nothing was sent.';
+});
+// Log outbound clicks by organization only (city or ZIP if set; never coordinates).
 document.addEventListener('click', (ev) => {
   const a = ev.target.closest('a[data-log="outbound"]');
   if (!a) return;
