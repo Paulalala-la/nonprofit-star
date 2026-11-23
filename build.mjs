@@ -111,6 +111,8 @@ function home() {
 <div class="actions"><button type="submit" class="btn btn-ink">Search</button><button type="button" class="btn btn-black" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button><button type="reset" class="btn">Reset</button></div>
 </form>
 <p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
+<div id="prefs-line" class="prefs-line" hidden></div>
+<div id="np-banner" class="np-banner" hidden></div>
 <div id="results" aria-live="polite">
 <p class="status" id="status">${orgs.length} organizations</p>
 <div class="status-note" id="status-note"></div>
@@ -120,15 +122,65 @@ function home() {
 <div id="remote-wrap" hidden><h3 class="group-title">Nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
 </div>
 
-<dialog id="intent" aria-labelledby="intent-title">
-<form method="dialog" id="intent-form">
-<img class="mark" src="/media/mark-128.png" alt="" width="48" height="48">
-<p class="eyebrow">Welcome</p>
-<h2 id="intent-title">What brings you here?</h2>
-<p>Pick one or both. You can change this later.</p>
-<label class="choice"><input type="checkbox" name="pick" value="volunteer"><span><b>Volunteer</b>Give your time at a place near you</span></label>
-<label class="choice"><input type="checkbox" name="pick" value="donate"><span><b>Donate</b>Give money or food to a nonprofit</span></label>
-<div class="row"><button type="submit" class="btn btn-ink" value="save">Show my matches</button><button type="button" class="btn-link" id="intent-skip">Skip</button></div>
+<dialog id="onb" class="onb" aria-labelledby="onb-q">
+<div class="onb-side">
+<img src="/media/logo.png" alt="Nonprofit Star" width="187" height="40">
+<div class="onb-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<p class="onb-count" id="onb-count">Question 1 of 4</p>
+<p class="onb-tag">Four quick questions, then we'll show you places that fit. Your answers stay in this browser.</p>
+<button type="button" class="btn-link onb-skip" data-onb="skip">Skip and browse</button>
+</div>
+<form class="onb-main" id="onb-form" novalidate>
+<fieldset class="onb-step" data-step="1">
+<legend><h2 id="onb-q" tabindex="-1">Who are you?</h2></legend>
+<p class="onb-hint">This helps us show the right things first.</p>
+<div class="onb-choices">
+<label class="choice"><input type="radio" name="role" value="supporter"><span><b>A volunteer or donor</b>I want to give my time or money to a cause.</span></label>
+<label class="choice"><input type="radio" name="role" value="nonprofit"><span><b>A nonprofit</b>I represent an organization that wants to be found.</span></label>
+<label class="choice"><input type="radio" name="role" value="guest"><span><b>A guest</b>I'm just exploring for now.</span></label>
+</div>
+</fieldset>
+<fieldset class="onb-step" data-step="2" hidden>
+<legend><h2 tabindex="-1" data-q-supporter="Which causes do you care about most?" data-q-nonprofit="Which fields does your organization work in?">Which causes do you care about most?</h2></legend>
+<p class="onb-hint">Pick as many as you like.</p>
+<div class="onb-choices onb-causes">
+${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><input type="checkbox" name="cause" value="${k}"><span><img src="/media/cause-${k}.jpg" alt="" width="72" height="48"><b>${v}</b><small>${causeCount(k)} organizations</small></span></label>`).join('')}
+</div>
+</fieldset>
+<fieldset class="onb-step" data-step="3" hidden>
+<legend><h2 tabindex="-1" data-q-supporter="How would you like to help?" data-q-nonprofit="What would help your organization most?">How would you like to help?</h2></legend>
+<p class="onb-hint">Pick one or more.</p>
+<div class="onb-choices" data-for="person">
+<label class="choice"><input type="checkbox" name="way" value="Time"><span><b>Volunteer my time</b>Show places that take volunteers.</span></label>
+<label class="choice"><input type="checkbox" name="way" value="Money"><span><b>Give money</b>Show organizations that accept financial gifts.</span></label>
+<label class="choice"><input type="checkbox" name="way" value="Food"><span><b>Donate food or items</b>Show food and item drives.</span></label>
+</div>
+<div class="onb-choices" data-for="nonprofit" hidden>
+<label class="choice"><input type="checkbox" name="goal" value="listing"><span><b>Get listed for free</b>A verified profile in search and filters.</span></label>
+<label class="choice"><input type="checkbox" name="goal" value="featured"><span><b>Be featured in our area</b>A labeled spot on the first page, $29/month.</span></label>
+<label class="choice"><input type="checkbox" name="goal" value="analytics"><span><b>See who finds us</b>Views, clicks and visitor ZIP codes, $79/month.</span></label>
+<label class="choice"><input type="checkbox" name="goal" value="event"><span><b>Promote an event</b>The weekly email and homepage, $50 per issue.</span></label>
+</div>
+</fieldset>
+<fieldset class="onb-step" data-step="4" hidden>
+<legend><h2 tabindex="-1">Where should we look?</h2></legend>
+<p class="onb-hint">We use this only to measure distances. Exact locations never leave your browser.</p>
+<div class="onb-where">
+<button type="button" class="btn btn-ink" data-onb="geo">Use my location</button>
+<div class="onb-or"><label for="onb-near">City or ZIP</label><input type="text" id="onb-near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"></div>
+<div class="onb-quick"><button type="button" class="btn" data-onb-place="Phoenix, AZ">Phoenix, AZ</button><button type="button" class="btn" data-onb-place="">Anywhere, including online</button></div>
+<p class="onb-msg" id="onb-msg" role="status"></p>
+</div>
+</fieldset>
+<div class="onb-done" data-step="5" hidden>
+<img class="onb-star" src="/media/mark-128.png" alt="" width="96" height="96">
+<h2 tabindex="-1" id="onb-done-title">Finding places for you...</h2>
+<p id="onb-done-text"></p>
+</div>
+<div class="onb-nav">
+<button type="button" class="btn" data-onb="back" hidden>Back</button>
+<button type="submit" class="btn btn-ink" id="onb-next">Continue</button>
+</div>
 </form>
 </dialog>`;
   const title = 'Find a nonprofit to volunteer with or donate to near you | Nonprofit Star';
@@ -389,10 +441,13 @@ function dashboard() {
 <p class="meta" id="day-out" role="status"></p>
 </div>
 <div class="panels-2" style="margin-bottom:var(--s-4)">
-<div class="chart-box" style="margin:0"><h3 style="font-size:var(--fs-2)">What visitors chose in the pop-up</h3>
-<table><thead><tr><th scope="col">Choice</th><th scope="col">Share</th><th scope="col" style="width:45%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
-${[['Volunteer', 64], ['Donate', 48], ['Skipped', 17]].map(([k, v]) => `<tr><td>${k}</td><td>${v}%</td><td><div class="bar" style="width:${v}%"></div></td></tr>`).join('')}
-</tbody></table><p class="meta" style="margin:var(--s-2) 0 0">Visitors can pick both, so shares add up to more than 100%.</p></div>
+<div class="chart-box" style="margin:0"><h3 style="font-size:var(--fs-2)">What visitors told us in the 4 questions</h3>
+<table><thead><tr><th scope="col">Answer</th><th scope="col">Share</th><th scope="col" style="width:45%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
+<tr><th scope="row" colspan="3">Who are you?</th></tr>
+${[['Volunteer or donor', 71], ['Nonprofit', 9], ['Guest', 20]].map(([k, v]) => `<tr><td>${k}</td><td>${v}%</td><td><div class="bar" style="width:${v}%"></div></td></tr>`).join('')}
+<tr><th scope="row" colspan="3">How would you like to help?</th></tr>
+${[['Volunteer my time', 64], ['Give money', 41], ['Donate food or items', 23]].map(([k, v]) => `<tr><td>${k}</td><td>${v}%</td><td><div class="bar" style="width:${v}%"></div></td></tr>`).join('')}
+</tbody></table><p class="meta" style="margin:var(--s-2) 0 0">Visitors can pick more than one way to help, so those shares add up to more than 100%.</p></div>
 <div class="chart-box" style="margin:0"><h3 style="font-size:var(--fs-2)">Visitor ZIP codes</h3>
 <table><thead><tr><th scope="col">ZIP</th><th scope="col">City</th><th scope="col">Visitors</th><th scope="col" style="width:35%"><span class="visually-hidden">Bar</span></th></tr></thead><tbody>
 ${zips.map(([z, c, n]) => `<tr><td>${z}</td><td>${c}</td><td>${n}</td><td><div class="bar" style="width:${Math.round((n / zips[0][2]) * 100)}%"></div></td></tr>`).join('')}

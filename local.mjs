@@ -12,6 +12,7 @@ db.exec(`
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, area TEXT, org TEXT, intents TEXT, causes TEXT);
 CREATE TABLE IF NOT EXISTS subscribers (id INTEGER PRIMARY KEY, at TEXT, email TEXT UNIQUE, area TEXT);
 `);
+try { db.exec('ALTER TABLE events ADD COLUMN role TEXT'); } catch { /* column exists */ }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
@@ -37,8 +38,9 @@ async function api(req, res, path) {
   try { b = await body(req); } catch { return json(res, 400, { error: 'Invalid request' }); }
   const now = new Date().toISOString();
   if (path === '/api/log') {
-    db.prepare('INSERT INTO events (at, kind, area, org, intents, causes) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(now, String(b.kind || '').slice(0, 20), cleanArea(b.area), typeof b.org === 'string' ? b.org.slice(0, 60) : null, list(b.intents), list(b.causes));
+    const role = ['supporter', 'nonprofit', 'guest'].includes(b.role) ? b.role : null;
+    db.prepare('INSERT INTO events (at, kind, area, org, intents, causes, role) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(now, String(b.kind || '').slice(0, 20), cleanArea(b.area), typeof b.org === 'string' ? b.org.slice(0, 60) : null, list(b.intents), list(b.causes), role);
     return json(res, 200, { ok: true });
   }
   if (path === '/api/subscribe' || path === '/api/profile') {
