@@ -1,0 +1,8 @@
+[
+  {"id":"stmarysfoodbank","name":"St. Mary's Food Bank","cause":"food","reach":"Arizona","ways":["Time","Money","Food"],"description":"Food bank in Arizona.","website":"https://www.stmarysfoodbank.org"},
+  {"id":"azhumane","name":"Arizona Humane Society","cause":"animals","reach":"Phoenix area","ways":["Time","Money"],"description":"Animal welfare organization in the Phoenix area.","website":"https://www.azhumane.org"},
+  {"id":"fmsc","name":"Feed My Starving Children","cause":"food","reach":"Nationwide, with a packing site in Tempe","ways":["Time","Money"],"description":"Volunteers pack meals for children in need.","website":"https://www.fmsc.org"},
+  {"id":"keeptempebeautiful","name":"Keep Tempe Beautiful","cause":"environment","reach":"Tempe","ways":["Time"],"description":"Volunteer cleanups in Tempe parks and neighborhoods.","website":"https://www.keeptempebeautiful.org","siteNote":"Cleanups move between Tempe parks. Check the organization's event page for the current location."},
+  {"id":"ronaldmcdonaldhouse","name":"Ronald McDonald House Charities","cause":"children","reach":"Nationwide","ways":["Time","Money"],"description":"Houses families of seriously ill children near the hospitals treating them.","website":"https://www.rmhc.org","chapter":"Ronald McDonald House Charities of Central and Northern Arizona","localWebsite":"https://www.rmhccnaz.org"},
+  {"id":"wish","name":"Make-A-Wish","cause":"children","reach":"Nationwide","ways":["Time","Money"],"description":"Grants wishes for children with critical illnesses.","website":"https://wish.org","chapter":"Make-A-Wish Arizona","localWebsite":"https://wish.org/arizona"}
+]

@@ -1,0 +1,12 @@
+{
+  "note": "Illustrative sample events. Not real listings and not tied to any organization in the directory.",
+  "issue": {"title":"Phoenix Weekly","number":1,"region":"Phoenix metro","weekOf":"2026-11-28"},
+  "events": [
+    {"id":"e1","title":"Neighborhood park cleanup","kind":"volunteer","date":"2026-11-28","time":"8:00 AM","city":"Tempe","sponsored":true,"blurb":"Two hours of litter pickup. Gloves and bags provided."},
+    {"id":"e2","title":"Winter coat collection","kind":"donate","date":"2026-12-03","time":"4:00 PM","city":"Tempe","sponsored":true,"blurb":"Drop off clean, gently used coats for adults and kids."},
+    {"id":"e3","title":"Holiday food drive sorting shift","kind":"volunteer","date":"2026-12-05","time":"9:00 AM","city":"Phoenix","sponsored":false,"blurb":"Sort donated cans and dry goods. Ages 12 and up with an adult."},
+    {"id":"e4","title":"Pet supply drive","kind":"donate","date":"2026-12-06","time":"10:00 AM","city":"Scottsdale","sponsored":false,"blurb":"Bring unopened pet food, blankets and toys."},
+    {"id":"e5","title":"Toy wrapping evening","kind":"volunteer","date":"2026-12-10","time":"6:00 PM","city":"Phoenix","sponsored":true,"blurb":"Wrap donated toys for families. Supplies provided."},
+    {"id":"e6","title":"Community garden workday","kind":"volunteer","date":"2026-12-12","time":"7:30 AM","city":"Surprise","sponsored":false,"blurb":"Weeding, mulching and planting winter vegetables."}
+  ]
+}

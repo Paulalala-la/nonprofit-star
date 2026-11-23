@@ -1,0 +1,9 @@
+{
+  "note": "City centers are approximate. ZIP entries reuse the coordinates of the listed site in that ZIP (good to about a mile).",
+  "cities": [
+    {"name":"Phoenix","state":"AZ","lat":33.448,"lng":-112.074},
+    {"name":"Tempe","state":"AZ","lat":33.425,"lng":-111.940},
+    {"name":"Scottsdale","state":"AZ","lat":33.494,"lng":-111.926},
+    {"name":"Surprise","state":"AZ","lat":33.630,"lng":-112.368}
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {"org":"stmarysfoodbank","name":"Volunteer Center","street":"2804 N 29th Ave","city":"Phoenix","state":"AZ","zip":"85009","lat":33.479,"lng":-112.120,"volunteer":true},
+  {"org":"stmarysfoodbank","name":"Surprise Neighborhood Food Center","street":"13050 W Elm St","city":"Surprise","state":"AZ","zip":"85378","lat":33.628,"lng":-112.340,"volunteer":true},
+  {"org":"azhumane","name":"Papago Park Campus","street":"5501 E Van Buren St","city":"Phoenix","state":"AZ","zip":"85008","lat":33.451,"lng":-111.963,"volunteer":true},
+  {"org":"fmsc","name":"Tempe packing site","street":"1100 W Grove Pkwy, Ste 101","city":"Tempe","state":"AZ","zip":"85283","lat":33.349,"lng":-111.955,"volunteer":true},
+  {"org":"keeptempebeautiful","name":"Meeting point for Hayden Butte cleanups","street":"281 S Mill Ave","city":"Tempe","state":"AZ","zip":"85281","lat":33.428,"lng":-111.940,"volunteer":true},
+  {"org":"ronaldmcdonaldhouse","name":"Roanoke House (Central and Northern Arizona chapter)","street":"501 E Roanoke Ave","city":"Phoenix","state":"AZ","zip":"85004","lat":33.467,"lng":-112.066,"volunteer":true},
+  {"org":"ronaldmcdonaldhouse","name":"Cambridge House (Central and Northern Arizona chapter)","street":"1980 E Cambridge Ave","city":"Phoenix","state":"AZ","zip":"85006","lat":33.479,"lng":-112.041,"volunteer":true},
+  {"org":"wish","name":"Make-A-Wish Arizona, Parsons Wish House","street":"2901 N 78th St","city":"Scottsdale","state":"AZ","zip":"85251","lat":33.480,"lng":-111.914,"volunteer":true}
+]
