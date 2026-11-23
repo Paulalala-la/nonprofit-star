@@ -23,3 +23,9 @@ document.addEventListener('click', (ev) => {
   const body = JSON.stringify({ kind: 'outbound', org: a.dataset.org, area: window.__nsArea || null });
   try { navigator.sendBeacon?.('/api/log', new Blob([body], { type: 'application/json' })); } catch { /* ignore */ }
 });
+// Vendor menu: close on outside click or Escape.
+const vendor = document.querySelector('details.vendor');
+if (vendor) {
+  document.addEventListener('click', (ev) => { if (vendor.open && !vendor.contains(ev.target)) vendor.open = false; });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && vendor.open) { vendor.open = false; vendor.querySelector('summary').focus(); } });
+}

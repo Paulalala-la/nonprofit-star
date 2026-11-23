@@ -33,7 +33,7 @@ ${org.siteNote ? `<br>${esc(org.siteNote)}` : ''}<br>${esc(SITE_NOTE)}${
   const lead = donateOnly ? facts + nearBlock : nearBlock + facts;
   return `<li class="org${featured ? ' is-featured' : ''}" data-org="${esc(org.id)}">
 <div class="body">
-${featured ? '<span class="badge-sample">Featured · sample placement</span>' : ''}
+${featured ? '<img class="feat-star" src="/media/star-featured.svg" alt="" width="44" height="44"><span class="badge-sample">Featured · sample placement</span>' : ''}
 <p class="tagline">${esc(org.tagline)}</p>
 <h3><a href="/org-${esc(org.id)}.html">${esc(org.name)}</a></h3>
 <p class="desc">${esc(org.description)}</p>
@@ -114,4 +114,20 @@ export function mapSVG({ origin, radius, points = [], others = [], cities = [], 
   const youEl = you ? `<image href="/media/mark-64.png" x="${C * aspect - 17}" y="${C - 17}" width="34" height="34"/><text class="m-you" x="${C * aspect}" y="${C + 30}" text-anchor="middle">You</text>` : '';
   return `<svg class="map" viewBox="0 0 ${W} ${VB}" role="img" aria-label="${esc(title)}">
 <rect class="m-bg" width="${W}" height="${VB}"/>${ringEl}${cityText}${dots}${youEl}${pins}${scaleEl}</svg>`;
+}
+
+// One volunteer opportunity (a site) in the Volunteer tab, sorted by distance.
+export function oppRow(site, org, miles, n) {
+  const url = actionUrl(org);
+  const m = miles != null ? Math.max(1, Math.round(miles)) : null;
+  return `<li class="opp" data-n="${n}" id="o-${n}">
+<div class="opp-dist" aria-hidden="true">${m != null ? `<b>${m}</b><span>mi</span>` : ''}</div>
+<div class="opp-body">
+<p class="opp-tags"><span class="pin" aria-hidden="true">${n}</span>${esc(CAUSES[org.cause] || org.cause)}${site.cityOnly ? ' · City center only' : ''}</p>
+<h3><a href="/org-${esc(org.id)}.html">${esc(org.name)}</a></h3>
+<p class="opp-site"><strong>${esc(site.name)}</strong><br>${esc(address(site))}${miles != null ? `<br><span class="dist">${esc(milesLabel(miles))}</span>` : ''}</p>
+${org.siteNote ? `<p class="meta">${esc(org.siteNote)}</p>` : ''}
+<p class="meta">${esc(SITE_NOTE)}</p>
+<p class="actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Sign up on ${esc(host(url))}</a><a href="/org-${esc(org.id)}.html">Profile and FAQ</a></p>
+</div></li>`;
 }
