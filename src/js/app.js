@@ -1,7 +1,7 @@
 // Finder: location, filters, ranking and results on the home page.
 // Exact coordinates stay in memory in this tab. They are never sent to /api/* or stored.
 import { rank, RANKING, haversineMiles } from './rank.js';
-import { card, eventCard, eventRow, sortEvents, esc } from './render.js';
+import { card, eventCard, eventRow, sortEvents, esc, mapSVG } from './render.js';
 import { initIntent, KEY } from './intent.js';
 import { load, save } from './store.js';
 
@@ -49,13 +49,19 @@ function render() {
     intents: state.intents, causes: state.causes,
     radius: state.radiusTouched ? state.radius : null,
   });
-  $('radius').value = String(r.radius);
+  const radio = form.querySelector(`input[name=radius][value="${r.radius}"]`);
+  if (radio) radio.checked = true;
   const count = r.featured.length + r.local.length;
   const where = state.label === 'your location' ? 'your location' : state.label;
 
-  $('featured').innerHTML = r.featured.map((x) => card(x, { intents: state.intents, featured: true })).join('');
+  $('featured').innerHTML = r.featured.map((x, i) => card(x, { intents: state.intents, featured: true, n: i + 1 })).join('');
   $('featured-wrap').hidden = r.featured.length === 0;
-  $('list').innerHTML = r.local.map((x) => card(x, { intents: state.intents })).join('');
+  $('list').innerHTML = r.local.map((x, i) => card(x, { intents: state.intents, n: r.featured.length + i + 1 })).join('');
+  const points = [...r.featured, ...r.local].map((x, i) => ({ n: i + 1, id: x.org.id, name: x.org.name, lat: x.site.lat, lng: x.site.lng }));
+  const shown = new Set(points.map((p) => p.id));
+  const others = DATA.sites.filter((s) => !shown.has(s.org));
+  $('map').innerHTML = mapSVG({ origin: state.origin, radius: r.radius, points, others, cities: DATA.cities, title: `Map of ${count} places within ${r.radius} miles of ${where}` });
+  $('map-cap').textContent = others.length ? 'Numbers match the list. Hollow dots are places that don\'t match your filters. Positions are approximate.' : 'Numbers match the list. Positions are approximate.';
   $('remote').innerHTML = r.remote.map((x) => card(x, { intents: state.intents })).join('');
   $('remote-wrap').hidden = r.remote.length === 0;
 
@@ -168,7 +174,7 @@ form.addEventListener('change', (ev) => {
     render();
   } else if (ev.target.name === 'cause') {
     readFilters(); render();
-  } else if (ev.target.id === 'radius') {
+  } else if (ev.target.name === 'radius') {
     state.radius = Number(ev.target.value); state.radiusTouched = true; render();
   }
 });
@@ -178,6 +184,18 @@ document.addEventListener('click', (ev) => {
   if (r) { state.radius = Number(r.dataset.radius); state.radiusTouched = true; render(); return; }
   if (ev.target.closest('[data-preset]')) $('preset-phoenix').click();
 });
+
+// ---- Card and map pin highlight ----
+function highlight(n, on) {
+  document.querySelectorAll(`[data-n="${n}"]`).forEach((el) => el.classList.toggle('is-hl', on));
+}
+for (const type of ['mouseover', 'focusin']) {
+  document.addEventListener(type, (ev) => {
+    const el = ev.target.closest?.('.card[data-n], .m-pin');
+    document.querySelectorAll('.is-hl').forEach((x) => x.classList.remove('is-hl'));
+    if (el) highlight(el.dataset.n, true);
+  });
+}
 
 // ---- Newsletter opt-in ----
 const optin = $('optin');
