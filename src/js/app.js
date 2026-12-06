@@ -84,7 +84,7 @@ function render() {
 }
 
 // "Your answers" line above the results.
-const ROLE = { supporter: 'Volunteer or donor', nonprofit: 'Nonprofit', guest: 'Guest' };
+const ROLE = { student: 'Student volunteer', parent: 'Parent or family', supporter: 'Community volunteer or donor', nonprofit: 'Nonprofit', guest: 'Guest' };
 const WAYS = { Time: 'volunteer time', Money: 'give money', Food: 'donate food or items' };
 function renderPrefs() {
   const a = state.answers;

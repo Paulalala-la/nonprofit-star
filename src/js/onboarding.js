@@ -1,6 +1,7 @@
 // First-visit setup: four questions, then a smooth handoff into the results.
 // Single-choice questions advance on pick; multi-pick questions show "Next" only after a pick.
-// Answers are stored in this browser only. Exact coordinates are never stored.
+// Answers are saved in this browser and also logged (role, causes, ways, city or ZIP) via /api/log.
+// Exact coordinates are never stored or sent.
 import { load, save } from './store.js';
 export const OKEY = 'ns:onboard';
 

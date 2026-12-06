@@ -1,7 +1,7 @@
 // Static site generator. Writes every page into dist/ at build time.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
 import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE, mapsEmbedBase } from './config.mjs';
-import { layout, crumbs } from './lib/layout.mjs';
+import { layout, crumbs, VENDOR } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
 import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
@@ -133,16 +133,18 @@ function home() {
 <img class="onb-logo" src="/media/logo.png" alt="Nonprofit Star" width="187" height="40">
 <div class="onb-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <p class="onb-count" id="onb-count">Question 1 of 4</p>
-<p class="onb-tag">Four quick questions, then we'll show you places that fit. Your answers stay in this browser.</p>
+<p class="onb-tag">Four quick questions, then we'll show you places that fit. We save your answers on this device so you don't have to repeat them. We also record them with your city or ZIP, never your name or exact location, to learn what people look for. <a href="/privacy.html">Privacy</a></p>
 <button type="button" class="btn-link onb-skip" data-onb="skip">Skip the survey</button>
 </div>
 </div>
 <form class="onb-main" id="onb-form" novalidate>
 <fieldset class="onb-step" data-step="1">
 <legend><h2 id="onb-q" tabindex="-1">Who are you?</h2></legend>
-<p class="onb-hint">This helps us show the right things first.</p>
+<p class="onb-hint">This helps us show the right things first. Saved on this device and counted without your name. <a href="/privacy.html">Privacy</a></p>
 <div class="onb-choices">
-<label class="choice"><input type="radio" name="role" value="supporter"><span><b>A volunteer or donor</b>I want to give my time or money to a cause.</span></label>
+<label class="choice"><input type="radio" name="role" value="student"><span><b>A student volunteer</b>I want service hours, a school or club project, or a first volunteer experience.</span></label>
+<label class="choice"><input type="radio" name="role" value="parent"><span><b>A parent or family</b>I'm looking for ways to help together, or for my kids to get involved.</span></label>
+<label class="choice"><input type="radio" name="role" value="supporter"><span><b>A community volunteer or donor</b>I want to give my time, money or goods to a cause near me.</span></label>
 <label class="choice"><input type="radio" name="role" value="nonprofit"><span><b>A nonprofit</b>I represent an organization that wants to be found.</span></label>
 <label class="choice"><input type="radio" name="role" value="guest"><span><b>A guest</b>I'm just exploring for now.</span></label>
 </div>
@@ -367,8 +369,20 @@ ${siteCities.map((c) => `<h2>${esc(c)}</h2><ul class="link-cols">${cityPages.fil
 // ---------- About ----------
 function about() {
   const body = `<header class="page-head"><h1>About Nonprofit Star</h1>
-<p class="lede">We help people discover organizations that fit the causes and communities they care about.</p></header>
-<section class="panel" aria-labelledby="purpose">
+<p class="lede">We help students, families and neighbors find nonprofits that fit the causes and communities they care about, and we help small nonprofits get found.</p>
+<nav class="jump" aria-label="On this page"><a href="#story">Our story</a><a href="#founders">The founders</a><a href="#newsletter">The newsletter</a><a href="#vendor">I am a vendor</a></nav></header>
+
+<section aria-labelledby="story" class="story">
+<p class="eyebrow">Our story</p>
+<h2 id="story" style="margin-top:0">Why we started</h2>
+<div class="story-cols">
+<p>Lots of people want to help close to home. In 2023, 75.7 million Americans volunteered with an organization, according to AmeriCorps. But finding a local food bank, shelter or cleanup that fits your cause, your neighborhood and your schedule still means searching one website after another.</p>
+<p>The groups doing that work are often the hardest to find. Most nonprofits run with a handful of staff and very little money for marketing, so big national charities fill the search results while local ones stay out of sight.</p>
+<p>Nonprofit Star puts them in one place. You search by cause and distance, and we send you straight to the nonprofit's own page to sign up or give. We never handle money or sign-ups and never take a cut. We started with the Phoenix area, Arizona, and we are adding more places as nonprofits join.</p>
+</div>
+</section>
+
+<section class="panel" aria-labelledby="purpose" style="margin-top:var(--s-6)">
 <p class="eyebrow">Our purpose</p>
 <h2 id="purpose" style="margin-top:0">What brings us together</h2>
 <div class="trio">
@@ -378,10 +392,35 @@ function about() {
 </div>
 </section>
 <figure class="band"><img src="/media/about-daisies.jpg" alt="White daisies with yellow centers growing in green grass" width="1800" height="1200" loading="lazy"></figure>
-<h2>Meet the team</h2>
-<div class="team">${[['paula', 'Paula'], ['bonnie', 'Bonnie'], ['daniel', 'Daniel']].map(([k, n]) => `<figure class="member"><img src="/media/team-${k}.jpg" alt="Illustrated star character for ${n}" width="300" height="297"><figcaption><b>${n}</b><span>Founder</span></figcaption></figure>`).join('')}</div>`;
-  const d = 'Nonprofit Star helps people discover organizations that fit the causes and communities they care about. Meet the founding team.';
-  emit('/about.html', layout({ path: '/about.html', title: 'About Nonprofit Star', description: d, body,
+
+<h2 id="founders">The founders</h2>
+<p class="lede">Nonprofit Star was founded by Paula, Bonnie and Daniel. We build and run the site ourselves, from the directory and maps to the weekly newsletter.</p>
+<div class="team">${[['paula', 'Paula'], ['bonnie', 'Bonnie'], ['daniel', 'Daniel']].map(([k, n]) => `<figure class="member"><img src="/media/team-${k}.jpg" alt="Illustrated star character for ${n}" width="300" height="297"><figcaption><b>${n}</b><span>Co-founder</span></figcaption></figure>`).join('')}</div>
+
+<section class="panels-2" aria-labelledby="newsletter" style="margin-top:var(--s-7)">
+<div><p class="eyebrow">The newsletter</p>
+<h2 id="newsletter" style="margin-top:0">${esc(issue.title)}: one email a week</h2>
+<p>A free weekly email of volunteer days, food and blanket drives, cleanups and fundraisers near you, across every cause. Each event has the date, the place and a link to sign up. Sponsored events are always labeled.</p>
+<p>It starts in Arizona. You only get the issue for the area you choose, and every issue has an unsubscribe link.</p>
+<a class="btn btn-black" href="/arizona-issue-01.html">Read the sample issue</a></div>
+<div class="box"><h3 style="margin-top:0">Get the Arizona issue</h3>
+<form class="optin" id="optin" novalidate style="margin:0">
+<input type="hidden" id="optin-area" value="Arizona">
+<label class="check"><input type="checkbox" id="optin-check"> Send me upcoming volunteer events in Arizona.</label>
+<div class="email-row" id="optin-fields" hidden><div><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
+<p class="meta" id="optin-msg" role="status"></p>
+<p class="meta" style="margin:0">We store your email and area only. Demo: no email is sent. <a href="/privacy.html">Privacy</a></p>
+</form></div>
+</section>
+
+<section class="dark" aria-labelledby="vendor" style="margin-top:var(--s-7)">
+<p class="eyebrow">For nonprofits</p>
+<h2 id="vendor">I am a vendor</h2>
+<p class="lede">Run a nonprofit and want more people to find you? Start with a free listing, then add paid visibility if it helps.</p>
+<ul class="vendor-links">${VENDOR.map(([h, t, d]) => `<li><a href="${h}"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul>
+</section>`;
+  const d = 'Our story, the founders and the Arizona Weekly newsletter. Nonprofit Star helps students, families and neighbors find local nonprofits to volunteer with or donate to.';
+  emit('/about.html', layout({ path: '/about.html', title: 'About Nonprofit Star', description: d, body, scripts: ['/js/optin.js'],
     jsonld: [S.ctx([S.siteOrg(), S.webPage('AboutPage', '/about.html', 'About Nonprofit Star', d), S.breadcrumbs([['/', 'Home'], ['/about.html', 'About Us']])])] }), { title: 'About Nonprofit Star', priority: '0.4' });
 }
 
@@ -678,8 +717,8 @@ ${lastUpdated}`;
 function privacy() {
   const body = `<header class="page-head"><h1>Privacy</h1>
 <p class="answer">${SITE_NAME} keeps your exact location in your browser and never sends it to our server. Searches are logged by city or ZIP only.</p></header>
-<div class="lede"><h2>What stays in your browser</h2><p>Your pop-up choice (volunteer, donate or skipped) and your coordinates if you press "Use my location". Coordinates are used to measure distances and are not stored.</p>
-<h2>What we record</h2><p>The city or ZIP you searched, the causes and ways to give you picked, and which organization links you clicked. Nonprofits only see aggregated counts.</p>
+<div class="lede"><h2>What stays in your browser</h2><p>Your survey answers (or that you skipped it), so you don't have to answer again on this device, and your coordinates if you press "Use my location". Coordinates are used to measure distances and are never stored or sent to us.</p>
+<h2>What we record</h2><p>Your survey answers (who you are, such as student, parent or nonprofit, the causes and ways to help you picked), the city or ZIP you searched, and which organization links you clicked. We do not record your name with these, and nonprofits only see aggregated counts.</p>
 <h2>Maps</h2><p>The newsletter page shows a Google map. Loading it sends your IP address to Google under Google's privacy policy. Other pages use our own maps, which load nothing from third parties.</p>
 <h2>Newsletter</h2><p>Opt-in only, with an unchecked box. We store your email and area. Every issue has an unsubscribe link. In this demo, no email is sent.</p></div>`;
   const d = 'How Nonprofit Star handles location, search logs and newsletter sign-ups.';
