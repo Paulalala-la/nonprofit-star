@@ -49,7 +49,10 @@ function render() {
     const fIds = new Set(featured.map((o) => o.id));
     $('featured').innerHTML = featured.map((o) => card(o, { sites: sitesOf(o.id), featured: true, intents: it })).join('');
     $('featured-wrap').hidden = !featured.length;
-    $('list').innerHTML = matched.filter((o) => !fIds.has(o.id)).map((o) => card(o, { sites: sitesOf(o.id), intents: it })).join('');
+    const rest = matched.filter((o) => !fIds.has(o.id));
+    const hasSite = (o) => sitesOf(o.id).length > 0;
+    $('list').innerHTML = [...rest.filter(hasSite), ...rest.filter((o) => !hasSite(o))]
+      .map((o) => card(o, { sites: sitesOf(o.id), intents: it, remote: !hasSite(o) })).join('');
     $('list-title').textContent = 'All organizations';
     $('remote-wrap').hidden = true;
     count = matched.length;
@@ -63,7 +66,7 @@ function render() {
     $('featured-wrap').hidden = !r.featured.length;
     $('list').innerHTML = r.local.map((x) => card(x.org, { near: near(x), intents: it })).join('');
     $('list-title').textContent = r.local.length ? 'More matches nearby' : '';
-    $('remote').innerHTML = r.remote.map((x) => card(x.org, { sites: [], intents: it })).join('');
+    $('remote').innerHTML = r.remote.map((x) => card(x.org, { sites: [], intents: it, remote: true })).join('');
     $('remote-wrap').hidden = !r.remote.length;
     count = r.featured.length + r.local.length;
     if (!count) {
@@ -74,10 +77,42 @@ function render() {
         r.widened ? `Fewer than ${RANKING.minResults} places are within ${RANKING.defaultRadius} miles, so we widened the search to ${r.radius} miles.` : '');
     }
   }
+  if (count > 0 && count < 3) {
+    $('status-note').insertAdjacentHTML('beforeend', `<p class="few">Only ${count} ${count === 1 ? 'match' : 'matches'} for these filters. ${state.causes.length
+      ? '<button type="button" class="btn-link" data-all-causes>Show all causes</button>'
+      : '<button type="button" class="btn-link" data-clear-all>Clear all filters</button>'}</p>`);
+  }
+  renderChips();
   document.querySelectorAll('#results .org').forEach((el, i) => { if (i < 9) el.style.setProperty('--i', i); reveal++; });
   renderWeek();
   renderPrefs();
   return { count, radius: state.radius };
+}
+
+// Active filters as removable chips above the results, with "Clear all".
+const WAY_LABEL = { volunteer: 'Volunteer time', money: 'Financial gifts', food: 'Food donations', donate: 'Financial gifts or food donations' };
+function renderChips() {
+  const chips = [];
+  if (state.q.trim()) chips.push(['q', `Search: “${state.q.trim()}”`]);
+  state.causes.forEach((c) => chips.push([`cause:${c}`, CAUSES[c] || c]));
+  if (state.reach) chips.push(['reach', state.reach]);
+  if (state.way) chips.push(['way', WAY_LABEL[state.way] || state.way]);
+  if (state.origin) chips.push(['near', `Near ${state.label}`]);
+  if (state.radiusTouched) chips.push(['radius', `Within ${state.radius} miles`]);
+  const box = $('chips');
+  box.hidden = !chips.length;
+  box.innerHTML = chips.length ? `<span class="chips-label">Filters:</span>${chips.map(([k, t]) =>
+    `<button type="button" class="chip" data-chip="${esc(k)}" aria-label="Remove filter: ${esc(t)}">${esc(t)}<span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="btn-link" data-clear-all>Clear all</button>` : '';
+}
+function removeChip(k) {
+  if (k === 'q') { state.q = ''; $('f-q').value = ''; }
+  else if (k.startsWith('cause:')) state.causes = state.causes.filter((c) => c !== k.slice(6));
+  else if (k === 'reach') { state.reach = ''; $('f-reach').value = ''; }
+  else if (k === 'way') state.way = '';
+  else if (k === 'near') setPlace(null);
+  else if (k === 'radius') { state.radiusTouched = false; state.radius = RANKING.defaultRadius; $('f-radius').value = String(state.radius); }
+  syncForm(); render();
+  ($('chips').querySelector('.chip') || $('f-q')).focus();
 }
 
 // "This week near you": only events inside the radius; the rest go under "Farther away".
@@ -228,6 +263,10 @@ $('hero-search').addEventListener('submit', (ev) => {
   state.q = $('hero-q').value; $('f-q').value = state.q; render(); goToResults();
 });
 document.addEventListener('click', async (ev) => {
+  const chip = ev.target.closest('[data-chip]');
+  if (chip) { removeChip(chip.dataset.chip); return; }
+  if (ev.target.closest('[data-clear-all]')) { form.reset(); $('f-q').focus(); return; }
+  if (ev.target.closest('[data-all-causes]')) { state.causes = []; syncForm(); render(); $('f-cause').focus(); return; }
   if (ev.target.closest('[data-edit-answers]')) { startOnboarding(state.answers && !state.answers.skipped ? state.answers : null); return; }
   const geo = ev.target.closest('[data-geo]');
   if (geo) {

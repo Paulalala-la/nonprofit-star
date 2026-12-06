@@ -88,6 +88,16 @@ function home() {
 </div>
 </section>
 
+<section aria-labelledby="how-title">
+<h2 id="how-title">How it works</h2>
+<ol class="steps">
+<li><b>Tell us how you want to help</b>Volunteer time, financial gifts or food donations, for the causes you care about.</li>
+<li><b>Share your area</b>Use your location or type a city or ZIP. The closest places come first.</li>
+<li><b>Go straight to their site</b>Every listing links to the nonprofit's own page to sign up or give.</li>
+</ol>
+<p class="meta">Featured listings are paid placements: at most 3 per page, and always labeled "Featured".</p>
+</section>
+
 <h2>Explore by cause</h2>
 <div class="tiles">${Object.entries(CAUSES).map(([k, v]) => `<a class="tile" href="/${k}.html"><img src="/media/${TILE_IMG[k] || `cause-${k}.jpg`}" alt="" width="180" height="116" loading="lazy"><span><small>${causeCount(k)} organizations</small><b>${v}</b></span></a>`).join('')}</div>
 
@@ -124,14 +134,26 @@ function home() {
 <p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
 <div id="prefs-line" class="prefs-line" hidden></div>
 <div id="np-banner" class="np-banner" hidden></div>
+<div id="chips" class="chips" hidden></div>
 <div id="results" aria-live="polite">
 <p class="status" id="status">${orgs.length} organizations</p>
 <div class="status-note" id="status-note"></div>
 <div id="featured-wrap"${featured.length ? '' : ' hidden'}><h3 class="group-title" style="margin-top:0">Featured</h3><p class="meta">Sample placements that show how paid listings look. These organizations are not paying customers.</p><ul class="grid" id="featured">${featured.map((x) => card(x.org, { sites: sitesOf(x.org), featured: true })).join('')}</ul></div>
 <h3 class="group-title" id="list-title">All organizations</h3>
-<ul class="grid" id="list">${orgs.filter((o) => !featuredIds.has(o.id)).map((o) => card(o, { sites: sitesOf(o) })).join('')}</ul>
+<ul class="grid" id="list">${[...orgs.filter((o) => !featuredIds.has(o.id) && sitesOf(o).length), ...orgs.filter((o) => !featuredIds.has(o.id) && !sitesOf(o).length)]
+  .map((o) => card(o, { sites: sitesOf(o), remote: !sitesOf(o).length })).join('')}</ul>
 <div id="remote-wrap" hidden><h3 class="group-title">Nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
 </div>
+
+<section class="box optin-box" aria-labelledby="optin2-title">
+<h2 id="optin2-title">Get next week's events near you</h2>
+<form class="optin" id="optin2" novalidate>
+<label class="check"><input type="checkbox" id="optin2-check"> Send me next week's volunteer events near me.</label>
+<div class="email-row" id="optin2-fields" hidden><div><label for="optin2-email">Email</label><input type="email" id="optin2-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
+<p class="meta" id="optin2-msg" role="status"></p>
+<p class="meta" style="margin:0">Matched by area only. Demo: no email is sent. <a href="/privacy.html">Privacy</a></p>
+</form>
+</section>
 
 <section class="np-cta" aria-labelledby="np-cta-title">
 <div><p class="eyebrow">For nonprofits</p><h2 id="np-cta-title">Get found by people near you.</h2>
