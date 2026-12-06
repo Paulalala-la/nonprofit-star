@@ -11,7 +11,7 @@ export const RANKING = {
   featuredMax: 3,
   // Sample placements only. These organizations are not paying customers.
   sampleFeatured: ['stmarysfoodbank', 'azhumane', 'keeptempebeautiful'],
-  intentWays: { volunteer: ['Time'], donate: ['Money', 'Food'] },
+  intentWays: { volunteer: ['Time'], money: ['Money'], food: ['Food'], donate: ['Money', 'Food'] },
   freshDays: 90, // profiles updated within this many days score full timeliness
 };
 

@@ -17,7 +17,7 @@ export const localSitesText = (sites) => [...new Set(sites.map((s) => `${s.city}
 
 // org card. near: { site, miles, count } when the visitor has a location.
 export function card(org, { sites = [], near = null, intents = [], featured = false } = {}) {
-  const donateOnly = intents.includes('donate') && !intents.includes('volunteer');
+  const donateOnly = ['donate', 'money', 'food'].some((i) => intents.includes(i)) && !intents.includes('volunteer');
   const facts = `<dl class="facts">${donateOnly
     ? `<dt>Ways to give</dt><dd>${esc(waysText(org))}</dd><dt>Program reach</dt><dd>${esc(org.reach)}</dd>`
     : `<dt>Program reach</dt><dd>${esc(org.reach)}</dd><dt>Ways to give</dt><dd>${esc(waysText(org))}</dd>`}${
@@ -46,8 +46,9 @@ ${lead}
 
 // ---------- Events ----------
 const fmt = (iso, opts) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
-export const fmtDate = (iso) => fmt(iso, { weekday: 'short', month: 'short', day: 'numeric' });
-export const dateBlock = (iso) => `<time class="date" datetime="${esc(iso)}"><span>${fmt(iso, { weekday: 'short' })}</span><b>${fmt(iso, { day: 'numeric' })}</b></time>`;
+// Always with the year: "Mon, Dec 7, 2026".
+export const fmtDate = (iso) => fmt(iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+export const dateBlock = (iso) => `<time class="date" datetime="${esc(iso)}"><span>${fmt(iso, { weekday: 'short' })}</span><b>${fmt(iso, { day: 'numeric' })}</b><span>${fmt(iso, { month: 'short', year: 'numeric' })}</span></time>`;
 export const eventLabel = (e) => (e.sponsored ? 'Sponsored · sample event' : 'Sample event');
 
 export function eventMiles(e, cities, origin) {
@@ -70,6 +71,17 @@ export function eventRow(e, miles) {
 <span class="meta">${esc(e.organizer)} · ${esc(e.city)} · ${esc(e.time)}${distText(miles)}</span>
 <span class="tags">${(e.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</span>
 <span class="sample">${esc(eventLabel(e))}</span></div></li>`;
+}
+
+// Split events into those inside the radius and those farther away (city-center distance).
+// A sponsored event is the spotlight only when it is inside the radius; otherwise it moves to "Farther away".
+export function eventsByRadius(events, cities, origin, radius) {
+  const rows = sortEvents(events, cities, origin);
+  const inside = (r) => r.miles != null && r.miles <= radius;
+  const spot = rows.find((r) => r.e.sponsored && inside(r)) || null;
+  const near = rows.filter((r) => inside(r) && r !== spot && r.e.kind === 'volunteer');
+  const far = rows.filter((r) => !inside(r) && (r.e.kind === 'volunteer' || r.e.sponsored));
+  return { spot, near, far };
 }
 
 // Events sorted by date, then distance.

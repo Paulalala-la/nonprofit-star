@@ -1,7 +1,8 @@
 // Home page: onboarding, directory filters, location, ranking and results.
 // Exact coordinates stay in memory in this tab. They are never sent to /api/* or stored.
 import { rank, RANKING, haversineMiles, matchesIntent } from './rank.js';
-import { card, eventCard, eventRow, sortEvents, esc, CAUSES } from './render.js';
+import { card, eventCard, eventRow, eventsByRadius, esc, CAUSES } from './render.js';
+import { liveEvents } from './events.js';
 import { openOnboarding, storedAnswers } from './onboarding.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,7 +18,7 @@ const notice = (html) => `<div class="notice" role="alert">${html}</div>`;
 function phrase(n) {
   const noun = n === 1 ? 'place' : 'places';
   if (state.way === 'volunteer') return `${n} ${noun} to volunteer`;
-  if (state.way === 'donate') return `${n} ${noun} to give`;
+  if (state.way === 'money' || state.way === 'food' || state.way === 'donate') return `${n} ${noun} to give`;
   return `${n} ${noun} to volunteer or give`;
 }
 function log(kind, extra = {}) {
@@ -74,13 +75,23 @@ function render() {
     }
   }
   document.querySelectorAll('#results .org').forEach((el, i) => { if (i < 9) el.style.setProperty('--i', i); reveal++; });
-  const origin = state.origin || DATA.cities.find((c) => c.name === 'Phoenix');
-  $('sponsored').innerHTML = sortEvents(DATA.events.filter((e) => e.sponsored), DATA.cities, origin)
-    .sort((a, b) => a.miles - b.miles).slice(0, 3).map(({ e, miles }) => eventCard(e, miles)).join('');
-  $('vol-events').innerHTML = sortEvents(DATA.events.filter((e) => e.kind === 'volunteer'), DATA.cities, origin)
-    .map(({ e, miles }) => eventRow(e, miles)).join('');
+  renderWeek();
   renderPrefs();
   return { count, radius: state.radius };
+}
+
+// "This week near you": only events inside the radius; the rest go under "Farther away".
+function renderWeek() {
+  const origin = state.origin || DATA.cities.find((c) => c.name === 'Phoenix');
+  const where = state.origin ? state.label : 'Phoenix, AZ';
+  const radius = state.radius;
+  const wk = eventsByRadius(DATA.events, DATA.cities, origin, radius);
+  $('week-where').textContent = `Within ${radius} miles of ${where}.${state.origin ? '' : ' Set your location in the search below to change it.'}`;
+  $('sponsored').innerHTML = wk.spot ? eventCard(wk.spot.e, wk.spot.miles) : '';
+  $('vol-events').innerHTML = wk.near.map(({ e, miles }) => eventRow(e, miles)).join('');
+  $('vol-empty').hidden = !!(wk.near.length || wk.spot);
+  $('vol-far-list').innerHTML = wk.far.map(({ e, miles }) => eventRow(e, miles)).join('');
+  $('vol-far').hidden = !wk.far.length;
 }
 
 // "Your answers" line above the results.
@@ -152,8 +163,8 @@ function applyAnswers(a, place) {
   if (a && !a.skipped) {
     state.causes = a.causes || [];
     const ways = a.role === 'nonprofit' ? [] : a.ways || [];
-    const time = ways.includes('Time'), give = ways.includes('Money') || ways.includes('Food');
-    state.way = time && !give ? 'volunteer' : give && !time ? 'donate' : '';
+    const time = ways.includes('Time'), money = ways.includes('Money'), food = ways.includes('Food');
+    state.way = time && !money && !food ? 'volunteer' : money && !time && !food ? 'money' : food && !time && !money ? 'food' : '';
     if (place) setPlace(place);
     else if (a.near) { const r = resolve(a.near); setPlace(r.error ? null : r); }
     else setPlace(null);
@@ -238,6 +249,7 @@ document.addEventListener('click', async (ev) => {
     const res = await fetch('/data/directory.json');
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
+    DATA.events = liveEvents(DATA.events); // visitor's today: sample dates resolved, past events hidden
   } catch {
     setStatus('The directory did not load', notice('<p>The list below is the saved copy. Reload the page to filter or search by location.</p>'));
     return;

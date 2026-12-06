@@ -1,5 +1,6 @@
 // Donate tab: organizations that accept gifts, nearest first. Coordinates stay in this tab.
 import { haversineMiles } from './rank.js';
+import { liveEvents } from './events.js';
 import { donateRow, eventRow, sortEvents, esc } from './render.js';
 import { load } from './store.js';
 
@@ -80,6 +81,7 @@ $('d-geo').addEventListener('click', () => {
 
 (async function start() {
   try { DATA = await (await fetch('/data/directory.json')).json(); } catch { return; }
+  DATA.events = liveEvents(DATA.events); // visitor's today: past events hidden
   const seen = new Set();
   PLACES = [...DATA.cities, ...DATA.sites.filter((s) => s.cityOnly).map((s) => ({ name: s.city, state: s.state, lat: s.lat, lng: s.lng }))]
     .filter((p) => { const k = `${p.name},${p.state}`; if (seen.has(k)) return false; seen.add(k); return true; });

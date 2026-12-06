@@ -4,15 +4,18 @@ import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE, mapsEmbedBase } from './con
 import { layout, crumbs, VENDOR } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
-import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
+import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, eventsByRadius, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
+import { liveEvents, weekLabel } from './src/js/events.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
-const TODAY = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+const TODAY = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD (build day)
 const orgs = read('./data/orgs.json').map((o) => ({ ...o, updated: TODAY })).sort((a, b) => a.name.localeCompare(b.name));
 const sites = read('./data/sites.json');
 const { cities } = read('./data/places.json');
 const EV = read('./data/events.json');
-const { issue, events } = EV;
+const { issue } = EV;
+const rawEvents = EV.events; // shipped to the browser, which re-resolves dates for the visitor's today
+const events = liveEvents(rawEvents, TODAY); // past events hidden; sample offsets resolved
 
 const OUT = new URL('./dist/', import.meta.url);
 rmSync(OUT, { recursive: true, force: true });
@@ -29,7 +32,7 @@ const orgById = Object.fromEntries(orgs.map((o) => [o.id, o]));
 const list = (arr) => arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + (arr.length > 2 ? ',' : '') + ' and ' + arr.at(-1);
 const siteCities = [...new Set(azSites.map((s) => s.city))];
 const PHOENIX = cities.find((c) => c.name === 'Phoenix');
-const lastUpdated = `<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}, ${TODAY.slice(0, 4)}</time>.</p>`;
+const lastUpdated = `<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}</time>.</p>`;
 const clip = (s, n = 155) => (s.length > n ? s.slice(0, n - 3).replace(/\s+\S*$/, '') + '...' : s);
 const waysLower = (org) => waysText(org).toLowerCase().replace(/ · /g, ', ');
 
@@ -55,8 +58,8 @@ const headPhoto = (src, alt, pos = '50% 50%') => `<figure class="head-photo"><im
 
 // ---------- Home ----------
 function home() {
-  const sponsored = sortEvents(events.filter((e) => e.sponsored), cities, PHOENIX);
-  const volunteerEvents = sortEvents(events.filter((e) => e.kind === 'volunteer'), cities, PHOENIX);
+  const wk = eventsByRadius(events, cities, PHOENIX, RANKING.defaultRadius);
+  const cityCount = new Set(sites.map((s) => `${s.city}, ${s.state}`)).size;
   const def = rank({ orgs, sites, origin: PHOENIX, intents: [], causes: [] });
   const featured = def.featured;
   const featuredIds = new Set(featured.map((x) => x.org.id));
@@ -68,13 +71,14 @@ function home() {
 <div>
 <p class="eyebrow">Nonprofit Star / Nonprofit directory</p>
 <h1 id="hero-title">Find a nonprofit you care about.</h1>
+<p class="proof">${orgs.length} nonprofits · ${cityCount} cities · We never handle your money · Your exact location is never stored</p>
 <p class="lede">Discover nonprofits working on hunger, animal welfare, education, the environment and children's well-being. Choose where and how you want to help.</p>
 <form id="hero-search" role="search">
 <label for="hero-q">Search by organization or mission</label>
 <div class="search-row"><input type="search" id="hero-q" placeholder="Try food rescue or classroom supplies"><button class="btn btn-ink" type="submit">Search directory</button></div>
 </form>
 <p class="near-row"><span>Looking nearby?</span><button type="button" class="btn" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button></p>
-<div class="hero-count"><p><b>${orgs.length}</b> nonprofits currently listed</p><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
+<div class="hero-count"><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
 </div>
 <div class="collage">
 <figure class="c-tall"><img src="/media/home-basket.jpg" alt="A woman in a sun helmet lifts a yellow basket from the surf" width="700" height="1050" fetchpriority="high"></figure>
@@ -88,13 +92,16 @@ function home() {
 <div class="tiles">${Object.entries(CAUSES).map(([k, v]) => `<a class="tile" href="/${k}.html"><img src="/media/${TILE_IMG[k] || `cause-${k}.jpg`}" alt="" width="180" height="116" loading="lazy"><span><small>${causeCount(k)} organizations</small><b>${v}</b></span></a>`).join('')}</div>
 
 <h2>This week near you</h2>
+<p class="meta" id="week-where">Within ${RANKING.defaultRadius} miles of Phoenix, AZ. Set your location in the search below to change it.</p>
 <div class="week">
-<section aria-labelledby="sp-title"><h3 id="sp-title" class="visually-hidden">Sponsored events near you</h3><div id="sponsored">${sponsored.map(({ e, miles }) => eventCard(e, miles)).join('')}</div>
+<section aria-labelledby="sp-title"><h3 id="sp-title" class="visually-hidden">Sponsored events near you</h3><div id="sponsored">${wk.spot ? eventCard(wk.spot.e, wk.spot.miles) : ''}</div>
 <p class="meta" style="margin-top:var(--s-2)">Sponsored events near you. Sample events, shown the same way they appear in the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>.</p></section>
 <section aria-labelledby="ve-title" class="box">
 <h3 id="ve-title" style="font-size:var(--fs-2)">Volunteer events near you</h3>
 <p class="meta">Sample events, sorted by date and distance.</p>
-<ul class="ev-list" id="vol-events">${volunteerEvents.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
+<ul class="ev-list" id="vol-events">${wk.near.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
+<p class="empty" id="vol-empty"${wk.near.length || wk.spot ? ' hidden' : ''}>No events this week. <a href="#match">See organizations near you.</a></p>
+<div id="vol-far"${wk.far.length ? '' : ' hidden'}><h4 class="far-title">Farther away</h4><ul class="ev-list" id="vol-far-list">${wk.far.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul></div>
 <form class="optin" id="optin" novalidate>
 <label class="check"><input type="checkbox" id="optin-check"> Send me upcoming volunteer events near me.</label>
 <div class="email-row" id="optin-fields" hidden><div><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
@@ -109,7 +116,7 @@ function home() {
 <div><label for="f-q">Search</label><input type="search" id="f-q" name="q" placeholder="Name or mission"></div>
 <div><label for="f-cause">Cause</label><select id="f-cause" name="cause"><option value="">All causes</option>${Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
 <div><label for="f-reach">Program reach</label><select id="f-reach" name="reach"><option value="">All regions</option>${reaches.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
-<div><label for="f-way">Way to give</label><select id="f-way" name="way"><option value="">All ways to give</option><option value="volunteer">Volunteer time</option><option value="donate">Money or food</option></select></div>
+<div><label for="f-way">Way to give</label><select id="f-way" name="way"><option value="">All ways to give</option><option value="volunteer">Volunteer time</option><option value="money">Financial gifts</option><option value="food">Food donations</option></select></div>
 <div><label for="f-near">Near (city or ZIP)</label><input type="text" id="f-near" name="near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="near-list">${nearOptions.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
 <div><label for="f-radius">Within</label><select id="f-radius" name="radius">${RANKING.radii.map((r) => `<option value="${r}"${r === RANKING.defaultRadius ? ' selected' : ''}>${r} miles</option>`).join('')}</select></div>
 <div class="actions"><button type="submit" class="btn btn-ink">Search</button><button type="button" class="btn btn-black" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button><button type="reset" class="btn">Reset</button></div>
@@ -125,6 +132,12 @@ function home() {
 <ul class="grid" id="list">${orgs.filter((o) => !featuredIds.has(o.id)).map((o) => card(o, { sites: sitesOf(o) })).join('')}</ul>
 <div id="remote-wrap" hidden><h3 class="group-title">Nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
 </div>
+
+<section class="np-cta" aria-labelledby="np-cta-title">
+<div><p class="eyebrow">For nonprofits</p><h2 id="np-cta-title">Get found by people near you.</h2>
+<p>Free listing in about 5 minutes. We link straight to your own site.</p></div>
+<a class="btn btn-ink" href="/pricing.html">List your nonprofit</a>
+</section>
 
 <dialog id="onb" class="onb" aria-labelledby="onb-q">
 <div class="onb-side">
@@ -200,7 +213,6 @@ ${Object.entries(CAUSES).map(([k, v]) => `<label class="choice choice-img"><inpu
     S.webPage('CollectionPage', '/', title, description, {
       mainEntity: { '@type': 'ItemList', numberOfItems: orgs.length, itemListElement: orgs.map((o, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${o.id}.html`), name: o.name })) },
     }),
-    ...events.map((e) => S.sampleEvent(e, cities)),
   ];
   emit('/index.html', layout({ path: '/index.html', title, description, body, jsonld: [S.ctx(graph)], scripts: ['/js/app.js', '/js/optin.js'], bare: true }), { title: 'Find a nonprofit you care about', priority: '1.0' });
 }
@@ -452,12 +464,12 @@ function account() {
     jsonld: [S.ctx([S.webPage('WebPage', '/account.html', 'Your account', d)])] }), { title: 'Your Nonprofit Star account', priority: '0.2' });
 }
 
-// ---------- Premiere (pricing) ----------
+// ---------- Plans (pricing) ----------
 function pricing() {
-  const body = `<header class="page-head has-photo"><div><p class="eyebrow">Nonprofit plans</p><h1>Premiere for nonprofits</h1>
+  const body = `<header class="page-head has-photo"><div><p class="eyebrow">Nonprofit plans</p><h1>Plans for nonprofits</h1>
 <p class="lede">Listing on ${SITE_NAME} is free. Featured placement is $29 a month, Premium with analytics is $79 a month, and event promotion is $50 per issue. Visitors always browse for free, and ${SITE_NAME} takes no share of donations.</p>
 <a class="btn btn-black" href="/dashboard.html">Explore the dashboard preview</a></div>
-${headPhoto('head-premiere.jpg', 'A volunteer in a blue shirt holds a small potted plant', '50% 62%')}
+${headPhoto('head-plans.jpg', 'A volunteer in a blue shirt holds a small potted plant', '50% 62%')}
 </header>
 <div class="plans">
 <section class="plan"><h2>Basic</h2><p class="price">Free</p><p>Submit a profile for verification, appear in cause and area filters, and link to official giving and volunteering pages.</p><a class="btn btn-black btn-wide" href="/account.html">Request Basic</a></section>
@@ -469,9 +481,9 @@ ${headPhoto('head-premiere.jpg', 'A volunteer in a blue shirt holds a small pott
 <p class="meta" style="margin-top:var(--s-5)">Proposed prices in USD. Applications are reviewed before activation. No payment is collected in this prototype.</p>
 <p class="meta"><a href="/arizona-issue-01.html">Explore the weekly newsletter</a></p>`;
   const qas = [['How much does it cost to list a nonprofit?', 'Basic listing is free. Featured is $29/month and Premium is $79/month.'], ['How much is event promotion?', '$50 per issue, for one week in one region, covering the newsletter and the homepage.']];
-  const d = 'Premiere plans for nonprofits: free Basic listing, $29/month Featured, $79/month Premium with analytics, and $50 per issue event promotion.';
-  emit('/pricing.html', layout({ path: '/pricing.html', title: 'Premiere for nonprofits: plans and pricing | Nonprofit Star', description: d, body: body + faqBlock(qas),
-    jsonld: [S.ctx([S.webPage('WebPage', '/pricing.html', 'Premiere for nonprofits', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Premiere']]), S.faqPage(qas)])] }), { title: 'Premiere for nonprofits: plans and pricing', priority: '0.5' });
+  const d = 'Plans for nonprofits: free Basic listing, $29/month Featured, $79/month Premium with analytics, and $50 per issue event promotion.';
+  emit('/pricing.html', layout({ path: '/pricing.html', title: 'Plans for nonprofits: Basic, Featured and Premium pricing | Nonprofit Star', description: d, body: body + faqBlock(qas),
+    jsonld: [S.ctx([S.webPage('WebPage', '/pricing.html', 'Plans for nonprofits', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Plans']]), S.faqPage(qas)])] }), { title: 'Plans for nonprofits: Basic, Featured and Premium', priority: '0.5' });
 }
 
 // ---------- Dashboard ----------
@@ -509,7 +521,7 @@ ${zips.map(([z, c, n]) => `<tr><td>${z}</td><td>${c}</td><td>${n}</td><td><div c
 <section class="box" style="margin-top:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">Request a plan or event promotion</h2><p>Organizations can sign in to request plans or access member tools. <a href="/account.html">Account options</a></p><p class="meta" style="margin:0">No payment is collected in this prototype.</p></section>`;
   const d = 'Sample Premium dashboard with illustrative numbers: profile views, volunteer and donate clicks, pop-up choices and visitor ZIP codes.';
   emit('/dashboard.html', layout({ path: '/dashboard.html', title: 'See how people find your cause: Premium dashboard | Nonprofit Star', description: d, body, scripts: ['/js/dashboard.js'],
-    jsonld: [S.ctx([S.webPage('WebPage', '/dashboard.html', 'Premium dashboard preview', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Premiere'], ['/dashboard.html', 'Dashboard preview']])])] }), { title: 'Premium dashboard preview', priority: '0.4' });
+    jsonld: [S.ctx([S.webPage('WebPage', '/dashboard.html', 'Premium dashboard preview', d), S.breadcrumbs([['/', 'Home'], ['/pricing.html', 'Plans'], ['/dashboard.html', 'Dashboard preview']])])] }), { title: 'Premium dashboard preview', priority: '0.4' });
 }
 
 // ---------- Newsletter ----------
@@ -518,8 +530,8 @@ function newsletter() {
   const spot = sorted.find(({ e }) => e.sponsored)?.e;
   const rest = sorted.filter(({ e }) => !e.sponsored);
   const azCities = cities.filter((c) => c.state === 'AZ');
-  const cu = EV.comingUp;
-  const cuDay = new Date(cu.date + 'T00:00:00Z');
+  const cu = EV.comingUp && EV.comingUp.date >= TODAY ? EV.comingUp : null; // hidden once past
+  const week = weekLabel(TODAY);
   const body = `<header class="page-head has-photo"><div><p class="eyebrow">Regional events</p><h1>What's happening near you?</h1>
 <p class="lede">Choose your region to opt in to a weekly issue covering local nonprofit events across all causes. Sponsored events are labeled.</p>
 <a class="btn btn-black" href="#prefs">Choose newsletter preferences</a></div>
@@ -535,13 +547,14 @@ ${headPhoto('head-newsletter.jpg', 'A woman in a straw hat carries a red basket 
 <p class="meta" style="text-align:center;margin-top:var(--s-6)">Sample issue · Events and organizers are illustrative.</p>
 <div class="issue-wrap"><article class="issue" aria-labelledby="issue-title">
 <header class="issue-head"><div class="row"><span>Nonprofit Star</span><span>Issue #${String(issue.number).padStart(2, '0')}</span></div>
-<p class="kicker">${esc(issue.title)} · ${esc(issue.weekLabel)}</p><h2 id="issue-title">${esc(issue.headline)}</h2></header>
+<p class="kicker">${esc(issue.title)} · <span id="issue-week">${esc(week)}</span></p><h2 id="issue-title">${esc(issue.headline)}</h2></header>
 <div class="issue-body">
 <p>Hi neighbor! This is the busiest week of the year for local nonprofits. Food banks need packers, shelters need coats, and the river needs a cleanup crew. Pick one thing, bring a friend, and shine where you live.</p>
-${spot ? eventCard(spot, null) : ''}
+<div id="issue-spot">${spot ? eventCard(spot, null) : ''}</div>
 <h3>This week near you</h3>
-<ul class="ev-list">${rest.map(({ e }) => eventRow(e, null)).join('')}</ul>
-<div class="coming"><div class="circle"><small>${cuDay.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</small>${cuDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</div><p><b>Coming up: ${esc(cu.title)}</b>${esc(cu.text)}</p></div>
+<ul class="ev-list" id="issue-events">${rest.map(({ e }) => eventRow(e, null)).join('')}</ul>
+<p class="empty" id="issue-empty"${rest.length || spot ? ' hidden' : ''}>No events this week. <a href="/#match">See organizations near you.</a></p>
+${cu ? `<div class="coming"><div class="circle"><small>${fmtDate(cu.date).split(',')[0]}</small>${esc(fmtDate(cu.date).split(', ').slice(1).join(', '))}</div><p><b>Coming up: ${esc(cu.title)}</b>${esc(cu.text)}</p></div>` : ''}
 <div class="taxnote"><strong>Tax tip: give before Dec 31.</strong> ${esc(TAX_NOTE)} Check an organization's status in the <a href="${IRS_TEOS}" rel="noopener">IRS Tax Exempt Organization Search</a>.</div>
 <div class="promo"><div><strong>Run a nonprofit in Arizona?</strong><br>Put your next event in front of local supporters, in this email and on our homepage, for $50.</div><a class="btn btn-ink" href="/pricing.html">Promote an event</a></div>
 </div>
@@ -555,9 +568,9 @@ ${spot ? eventCard(spot, null) : ''}
 <p class="meta" id="optin-msg" role="status"></p><p class="meta" style="margin:0">Matched by area only. Every issue has an unsubscribe link. Demo: no email is sent.</p>
 </form></section>
 <section class="box" style="margin-top:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">For nonprofit teams</h2><p>Explore the trends behind profile visits and clicks to your website.</p><a class="btn btn-black" href="/dashboard.html">Preview the Premium dashboard</a></section>`;
-  const d = `${issue.title} is a free weekly email of volunteer days, drives and cleanups in Arizona. See the sample issue for ${issue.weekLabel}.`;
+  const d = `${issue.title} is a free weekly email of volunteer days, drives and cleanups in Arizona. See the sample issue for this week.`;
   emit('/arizona-issue-01.html', layout({ path: '/arizona-issue-01.html', title: `${issue.title} newsletter: what's happening near you | Nonprofit Star`, description: d, body, scripts: ['/js/newsletter.js', '/js/optin.js'],
-    jsonld: [S.ctx([S.webPage('WebPage', '/arizona-issue-01.html', `${issue.title} sample issue`, d), S.breadcrumbs([['/', 'Home'], ['/arizona-issue-01.html', 'Newsletter']]), ...events.map((e) => S.sampleEvent(e, cities))])] }),
+    jsonld: [S.ctx([S.webPage('WebPage', '/arizona-issue-01.html', `${issue.title} sample issue`, d), S.breadcrumbs([['/', 'Home'], ['/arizona-issue-01.html', 'Newsletter']])])] }),
     { title: `${issue.title} newsletter sample issue`, priority: '0.5' });
 }
 
@@ -691,7 +704,7 @@ function advertise() {
 <section><p class="eyebrow">How it looks</p>${spot ? eventCard(spot, null) : ''}<p class="meta" style="margin-top:var(--s-2)">Sample placement. The organizer shown is fictional.</p></section>
 </div>
 ${faqBlock(qas)}
-<section class="dark" style="margin-top:var(--s-6)"><h2>Want more than one event?</h2><p class="lede">Featured placement ($29/month) and Premium analytics ($79/month) keep your organization at the top of matching pages all month.</p><a class="btn btn-aqua" href="/pricing.html">See Premiere plans</a></section>`;
+<section class="dark" style="margin-top:var(--s-6)"><h2>Want more than one event?</h2><p class="lede">Featured placement ($29/month) and Premium analytics ($79/month) keep your organization at the top of matching pages all month.</p><a class="btn btn-aqua" href="/pricing.html">See Featured and Premium plans</a></section>`;
   const d = 'Promote a nonprofit event for $50 per issue: one week in the regional email and a labeled sponsored spot on the Nonprofit Star homepage.';
   emit('/advertise.html', layout({ path: '/advertise.html', title: 'Advertise an event: $50 per issue | Nonprofit Star', description: d, body,
     jsonld: [S.ctx([S.webPage('WebPage', '/advertise.html', 'Advertise an event', d), S.breadcrumbs(cr), S.faqPage(qas)])] }), { title: 'Advertise a nonprofit event', priority: '0.4' });
@@ -771,7 +784,7 @@ function assets() {
   cpSync(new URL('./src/js/', import.meta.url), new URL('./js/', OUT), { recursive: true });
   cpSync(new URL('./src/media/', import.meta.url), new URL('./media/', OUT), { recursive: true });
   mkdirSync(new URL('./data/', OUT), { recursive: true });
-  writeFileSync(new URL('./data/directory.json', OUT), JSON.stringify({ orgs, sites, cities, events }));
+  writeFileSync(new URL('./data/directory.json', OUT), JSON.stringify({ orgs, sites, cities, events: rawEvents }));
 }
 
 home();

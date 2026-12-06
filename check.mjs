@@ -4,12 +4,20 @@ import { readdirSync, readFileSync } from 'node:fs';
 const dist = new URL('./dist/', import.meta.url);
 const files = readdirSync(dist).filter((f) => f.endsWith('.html'));
 const errors = [];
+const TODAY = new Date().toLocaleDateString('en-CA');
 const titles = new Map(), descs = new Map();
 let blocks = 0;
 for (const f of files) {
   const html = readFileSync(new URL(f, dist), 'utf8');
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     try { JSON.parse(m[1]); blocks++; } catch (e) { errors.push(`${f}: JSON-LD does not parse (${e.message})`); }
+    if (/fictional|Sample event/i.test(m[1])) errors.push(`${f}: JSON-LD marks up a sample or fictional item`);
+    if (/"@type":"Event"/.test(m[1])) errors.push(`${f}: JSON-LD has an Event node (only sample events exist)`);
+  }
+  // Events: none in the past, every date block shows a year.
+  for (const m of html.matchAll(/<time class="date" datetime="(\d{4}-\d{2}-\d{2})">([\s\S]*?)<\/time>/g)) {
+    if (m[1] < TODAY) errors.push(`${f}: past event dated ${m[1]}`);
+    if (!/\b20\d\d\b/.test(m[2])) errors.push(`${f}: event date without a year (${m[1]})`);
   }
   const h1 = (html.match(/<h1[\s>]/g) || []).length;
   if (h1 !== 1) errors.push(`${f}: ${h1} h1 elements`);
