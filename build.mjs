@@ -462,7 +462,7 @@ function about() {
 function account() {
   const body = `<header class="page-head"><h1>Your Nonprofit Star account</h1>
 <p class="lede">Browse freely as a guest or save your newsletter region and account preferences.</p>
-<p><a href="/">Continue as a guest</a></p></header>
+<p><a class="solo" href="/">Continue as a guest</a></p></header>
 <div class="panels-2">
 <section class="box"><h2 style="margin-top:0;font-size:var(--fs-3)">Create account</h2><p>Choose a donor or nonprofit profile. We will show you a private login code to save.</p><button type="button" class="btn btn-black" data-open-account>Create account</button></section>
 <section class="box"><h2 style="margin-top:0;font-size:var(--fs-3)">Log in</h2><form id="login-form" novalidate><label for="code">Private login code</label><input type="text" id="code" autocomplete="one-time-code"><p style="margin-top:var(--s-3)"><button type="submit" class="btn btn-black btn-wide">Log in</button></p><p class="meta" id="login-msg" role="status"></p></form></section>
@@ -498,10 +498,10 @@ ${headPhoto('head-plans.jpg', 'A volunteer in a blue shirt holds a small potted 
 <section class="plan is-mid"><h2>Featured</h2><p class="price">$29/month</p><p>Everything in Basic, plus labeled placement on matching area and cause pages. Up to three featured spots per page.</p><a class="btn btn-black btn-wide" href="/account.html">Request Featured</a></section>
 <section class="plan"><h2>Premium</h2><p class="price">$79/month</p><p>Everything in Featured, plus private aggregate analytics (profile views, volunteer and donate clicks, pop-up choices, visitor ZIP codes) and a monthly AEO/GEO report with concrete improvements for your website.</p><a class="btn btn-black btn-wide" href="/account.html">Request Premium</a></section>
 </div>
-<section class="box" style="margin-bottom:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">Launch offer</h2><p>New nonprofits joining during launch receive their first month of Premium free. Proposed ongoing price: $79 per month.</p><a href="/dashboard.html">See a sample Premium dashboard</a></section>
+<section class="box" style="margin-bottom:var(--s-5)"><h2 style="margin-top:0;font-size:var(--fs-3)">Launch offer</h2><p>New nonprofits joining during launch receive their first month of Premium free. Proposed ongoing price: $79 per month.</p><a class="solo" href="/dashboard.html">See a sample Premium dashboard</a></section>
 <section class="dark"><p class="eyebrow">Available with any plan</p><h2>Event promotion · $50 per issue</h2><p class="lede">One region, one issue, one week. Your event appears in the weekly email to opted-in readers in that region and in a labeled sponsored space on its homepage.</p><a class="btn btn-aqua" href="/account.html">Request event promotion</a></section>
 <p class="meta" style="margin-top:var(--s-5)">Proposed prices in USD. Applications are reviewed before activation. No payment is collected in this prototype.</p>
-<p class="meta"><a href="/arizona-issue-01.html">Explore the weekly newsletter</a></p>`;
+<p class="meta"><a class="solo" href="/arizona-issue-01.html">Explore the weekly newsletter</a></p>`;
   const qas = [['How much does it cost to list a nonprofit?', 'Basic listing is free. Featured is $29/month and Premium is $79/month.'], ['How much is event promotion?', '$50 per issue, for one week in one region, covering the newsletter and the homepage.']];
   const d = 'Plans for nonprofits: free Basic listing, $29/month Featured, $79/month Premium with analytics, and $50 per issue event promotion.';
   emit('/pricing.html', layout({ path: '/pricing.html', title: 'Plans for nonprofits: Basic, Featured and Premium pricing | Nonprofit Star', description: d, body: body + faqBlock(qas),
@@ -512,7 +512,7 @@ ${headPhoto('head-plans.jpg', 'A volunteer in a blue shirt holds a small potted 
 function dashboard() {
   const zips = [['85281', 'Tempe', 38], ['85008', 'Phoenix', 26], ['85004', 'Phoenix', 19], ['85251', 'Scottsdale', 14], ['85283', 'Tempe', 11]];
   const body = `<header class="page-head"><p class="eyebrow">Nonprofit Star Premium</p><h1>See how people find your cause.</h1>
-<p class="lede">$79 per month · First month free for new nonprofits during launch.</p><p><a href="/pricing.html">Compare all plans</a></p></header>
+<p class="lede">$79 per month · First month free for new nonprofits during launch.</p><p><a class="solo" href="/pricing.html">Compare all plans</a></p></header>
 <section class="panel" aria-labelledby="dash-title">
 <div class="chart-head"><div style="flex:2 1 300px"><p class="eyebrow">Premium dashboard preview</p><h2 id="dash-title" style="margin:0">Community Food Network</h2></div>
 <div><label for="period">Reporting period</label><select id="period"><option value="30">Last 30 days</option><option value="14">Last 14 days</option><option value="7">Last 7 days</option></select></div></div>
@@ -564,7 +564,7 @@ ${headPhoto('head-newsletter.jpg', 'A woman in a straw hat carries a red basket 
 <label for="city-pick">Choose a city</label><select id="city-pick" style="max-width:360px">${azCities.map((c) => `<option${c.name === 'Phoenix' ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
 <div class="gmap" id="az-map" data-base="${esc(mapsEmbedBase())}"><iframe title="Google map of Phoenix, AZ" src="${esc(mapsEmbedBase() + encodeURIComponent('Phoenix, AZ'))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
 <p class="meta" style="margin:var(--s-2) 0 0">Map data from Google. Loading the map shares your IP address with Google.</p>
-<p class="meta" style="margin:var(--s-2) 0 0"><a id="gmaps" href="https://www.google.com/maps/search/?api=1&amp;query=Phoenix%2C%20AZ" rel="noopener">Open Phoenix in Google Maps</a></p>
+<p class="meta" style="margin:var(--s-2) 0 0"><a id="gmaps" class="solo" href="https://www.google.com/maps/search/?api=1&amp;query=Phoenix%2C%20AZ" rel="noopener">Open Phoenix in Google Maps</a></p>
 </section>
 <p class="meta" style="text-align:center;margin-top:var(--s-6)">Sample issue · Events and organizers are illustrative.</p>
 <div class="issue-wrap"><article class="issue" aria-labelledby="issue-title">

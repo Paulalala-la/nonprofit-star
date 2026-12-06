@@ -553,7 +553,15 @@ input[type=text], input[type=email], input[type=search], select { min-height: 44
 .check { min-height: 44px; align-items: center; }
 .check input { width: 20px; height: 20px; margin: 0; }
 .btn-link { min-height: 44px; display: inline-flex; align-items: center; }
-.site-nav a, .site-foot nav a, .crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-nav > a, .site-foot nav a, .crumbs a, .brand, .site-foot .wrap > a { display: inline-flex; align-items: center; min-height: 44px; }
+.vendor-menu a + a { margin-top: var(--s-2); }
+.skip { min-height: 44px; display: inline-flex; align-items: center; padding: var(--s-2) var(--s-3); }
+/* Standalone links (not inside a sentence) get a 44px box */
+a.solo, .jump a, .link-cols a, .opp .actions a:not(.btn), .opp h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+.opp h3 a { line-height: 1.15; }
+details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+details.vendor > summary { display: inline-flex; }
+input[type=range] { min-height: 44px; width: 100%; }
 .site-foot nav { gap: var(--s-2) var(--s-5); }
 .crumbs ol { align-items: center; }
 
@@ -613,3 +621,4 @@ input[type=text], input[type=email], input[type=search], select { min-height: 44
   .grid { grid-auto-rows: auto; }
   .grid > .org { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
 }
+.dark .btn-aqua, .dark .btn-aqua:hover { color: var(--black); } /* .dark a was turning this button white on aqua (1.9:1) */
