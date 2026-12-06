@@ -16,35 +16,36 @@ export const waysText = (org) => org.ways.map((w) => WAYS[w] || w).join(' · ');
 export const localSitesText = (sites) => [...new Set(sites.map((s) => `${s.city}, ${s.state}`))].join(' · ');
 
 // org card. near: { site, miles, count } when the visitor has a location.
-// Local results lead with the local chapter name (when we have one) and show the national brand underneath.
-// remote: no local site; tagged "Remote" and listed after local results.
-export function card(org, { sites = [], near = null, intents = [], featured = false, remote = false } = {}) {
+// Result card. Same block order on every card, top to bottom:
+// distance + category, name (+ national brand), one-line description, ways to give, actions, then location in small print.
+// Local results lead with the local chapter name (when we have one); remote-only listings get a "Remote" tag.
+// near: { site, miles, count } when the visitor has a location.
+export function card(org, { sites = [], near = null, featured = false, remote = false } = {}) {
   const local = !remote && (near || sites.length) && org.chapter;
-  const donateOnly = ['donate', 'money', 'food'].some((i) => intents.includes(i)) && !intents.includes('volunteer');
-  const facts = `<dl class="facts">${donateOnly
-    ? `<dt>Ways to give</dt><dd>${esc(waysText(org))}</dd><dt>Program reach</dt><dd>${esc(org.reach)}</dd>`
-    : `<dt>Program reach</dt><dd>${esc(org.reach)}</dd><dt>Ways to give</dt><dd>${esc(waysText(org))}</dd>`}${
-    !near && sites.length ? `<dt>Local sites</dt><dd>${esc(localSitesText(sites))}</dd>` : ''}</dl>`;
-  let nearBlock = '';
+  const name = local ? org.chapter : org.name;
+  const url = actionUrl(org);
+  const top = [
+    near ? `<span class="tag-dist">${esc(milesLabel(near.miles))}</span>` : '',
+    remote ? '<span class="tag-remote">Remote</span>' : '',
+    `<span class="tag-cause">${esc(CAUSES[org.cause] || org.cause)}</span>`,
+  ].join('');
+  let where;
   if (near) {
-    const s = near.site;
-    nearBlock = `<div class="near"><span class="dist">${esc(milesLabel(near.miles))}</span>${near.count > 1 ? ` · nearest of ${near.count} sites` : ''}
-<strong>${esc(s.name)}</strong>${s.cityOnly ? `${esc(address(s))} (city center)` : esc(address(s))}
-${org.siteNote ? `<br>${esc(org.siteNote)}` : ''}<br>${esc(SITE_NOTE)}${
-  org.localWebsite && !s.cityOnly ? `<br>Local chapter: <a href="${esc(org.localWebsite)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">${esc(host(org.localWebsite))}</a>` : ''}</div>`;
-  }
-  const lead = donateOnly ? facts + nearBlock : nearBlock + facts;
+    const st = near.site;
+    where = `<p><strong>${esc(st.name)}</strong> · ${esc(address(st))}${st.cityOnly ? ' (city center)' : ''}${near.count > 1 ? ` · nearest of ${near.count} sites` : ''}</p>`;
+  } else if (sites.length) where = `<p>Local sites: ${esc(localSitesText(sites))}</p>`;
+  else where = `<p>Program reach: ${esc(org.reach)}</p>`;
   return `<li class="org${featured ? ' is-featured' : ''}" data-org="${esc(org.id)}">
 <div class="body">
 ${featured ? '<img class="feat-star" src="/media/star-featured.svg" alt="" width="44" height="44"><span class="badge-sample">Featured · sample placement</span>' : ''}
-<p class="tagline">${remote ? '<span class="tag-remote">Remote</span> ' : ''}${esc(org.tagline)}</p>
-<h3><a href="/org-${esc(org.id)}.html">${esc(local ? org.chapter : org.name)}</a></h3>
+<p class="card-top">${top}</p>
+<h3>${esc(name)}</h3>
 ${local ? `<p class="brand">${esc(org.name)}</p>` : ''}
 <p class="desc">${esc(org.description)}</p>
-${lead}
-<p><a class="out" href="${esc(org.website)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">${esc(host(org.website))}<span class="visually-hidden">(official website)</span></a></p>
+<ul class="ways-tags" aria-label="Ways to give">${org.ways.map((w) => `<li>${esc(WAYS[w] || w)}</li>`).join('')}</ul>
+<p class="card-actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Visit website<span class="visually-hidden">: ${esc(name)}</span></a><a class="card-link" href="/org-${esc(org.id)}.html">View profile<span class="visually-hidden">: ${esc(name)}</span></a></p>
 </div>
-<div class="foot"><a href="/org-${esc(org.id)}.html">View organization profile</a></div>
+<div class="card-foot">${where}${org.siteNote ? `<p>${esc(org.siteNote)}</p>` : ''}<p>${esc(SITE_NOTE)}</p></div>
 </li>`;
 }
 
@@ -70,11 +71,11 @@ export function eventCard(e, miles) {
 <p class="meta">Organizer: ${esc(e.organizer)} (fictional sample)</p></article>`;
 }
 
+// One event. "Sample" is a small outline tag in the tag row; a sponsored event keeps its full-size "Sponsored" label.
 export function eventRow(e, miles) {
   return `<li class="ev">${dateBlock(e.date)}<div><strong>${esc(e.title)}</strong>
 <span class="meta">${esc(e.organizer)} · ${esc(e.city)} · ${esc(e.time)}${distText(miles)}</span>
-<span class="tags">${(e.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</span>
-<span class="sample">${esc(eventLabel(e))}</span></div></li>`;
+${e.sponsored ? '<span class="pill-label">Sponsored</span>' : ''}<span class="tags">${(e.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}<span class="tag-sample">Sample</span></span></div></li>`;
 }
 
 // Split events into those inside the radius and those farther away (city-center distance).

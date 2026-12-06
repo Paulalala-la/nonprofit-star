@@ -56,6 +56,9 @@ const causeCount = (c) => orgs.filter((o) => o.cause === c).length;
 const TILE_IMG = { food: 'cause-food-2.jpg', animals: 'cause-animals-2.jpg', environment: 'cause-environment-2.jpg' };
 const headPhoto = (src, alt, pos = '50% 50%') => `<figure class="head-photo"><img src="/media/${src}" alt="${alt}" width="1400" height="1050" style="object-position:${pos}" fetchpriority="high"></figure>`;
 
+// Location pin for "Use my location" buttons (decorative; the button text says what it does).
+const PIN = '<svg class="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6.5" r="1.8" fill="currentColor"/></svg>';
+
 // ---------- Home ----------
 function home() {
   const wk = eventsByRadius(events, cities, PHOENIX, RANKING.defaultRadius);
@@ -77,13 +80,13 @@ function home() {
 <label for="hero-q">Search by organization or mission</label>
 <div class="search-row"><input type="search" id="hero-q" placeholder="Try food rescue or classroom supplies"><button class="btn btn-ink" type="submit">Search directory</button></div>
 </form>
-<p class="near-row"><span>Looking nearby?</span><button type="button" class="btn" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button></p>
+<p class="near-row"><span>Looking nearby?</span><button type="button" class="btn btn-loc" data-geo>${PIN}<span>Use my location</span></button></p>
 <div class="hero-count"><p class="meta">We welcome new nonprofits across all five causes. <a href="/pricing.html">Apply for a free listing</a></p></div>
 </div>
 <div class="collage">
-<figure class="c-tall"><img src="/media/home-basket.jpg" alt="A woman in a sun helmet lifts a yellow basket from the surf" width="700" height="1050" fetchpriority="high"></figure>
-<figure class="c-wide"><img src="/media/home-aid.jpg" alt="Volunteers pack food and aid boxes on a table behind a van for neighbors" width="1400" height="1013"><figcaption>Food</figcaption></figure>
-<figure class="c-wide"><img src="/media/home-beach.jpg" alt="A volunteer in gloves picks up litter on a beach next to a bucket" width="900" height="599"><figcaption>Environment</figcaption></figure>
+<a class="c-tall" href="/animals.html"><img src="/media/onb-6.jpg" alt="Two puppies look through an open blue wooden door" width="1000" height="1500" fetchpriority="high"><span class="c-label">Animals</span></a>
+<a class="c-wide" href="/food.html"><img src="/media/home-aid.jpg" alt="Volunteers pack boxes marked Food and Aid on a table behind a van for neighbors" width="1400" height="1013"><span class="c-label">Food</span></a>
+<a class="c-wide" href="/environment.html"><img src="/media/home-beach.jpg" alt="A volunteer in gloves picks up litter on a beach next to a bucket" width="900" height="599"><span class="c-label">Environment</span></a>
 </div>
 </div>
 </section>
@@ -103,23 +106,20 @@ function home() {
 
 <h2>This week near you</h2>
 <p class="meta" id="week-where">Within ${RANKING.defaultRadius} miles of Phoenix, AZ. Set your location in the search below to change it.</p>
-<div class="week">
-<section aria-labelledby="sp-title"><h3 id="sp-title" class="visually-hidden">Sponsored events near you</h3><div id="sponsored">${wk.spot ? eventCard(wk.spot.e, wk.spot.miles) : ''}</div>
-<p class="meta" style="margin-top:var(--s-2)">Sponsored events near you. Sample events, shown the same way they appear in the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>.</p></section>
-<section aria-labelledby="ve-title" class="box">
-<h3 id="ve-title" style="font-size:var(--fs-2)">Volunteer events near you</h3>
-<p class="meta">Sample events, sorted by date and distance.</p>
-<ul class="ev-list" id="vol-events">${wk.near.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
+<p class="meta week-note">All events here are samples with fictional organizers, shown the same way they appear in the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>. Sorted by date and distance.</p>
+<section aria-labelledby="sp-title"><h3 id="sp-title" class="visually-hidden">Sponsored event near you</h3><div id="sponsored" class="week-spot">${wk.spot ? eventCard(wk.spot.e, wk.spot.miles) : ''}</div></section>
+<section aria-labelledby="ve-title" class="week-list">
+<h3 id="ve-title">Volunteer events near you</h3>
+<ul class="ev-list ev-grid" id="vol-events">${wk.near.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
 <p class="empty" id="vol-empty"${wk.near.length || wk.spot ? ' hidden' : ''}>No events this week. <a href="#match">See organizations near you.</a></p>
-<div id="vol-far"${wk.far.length ? '' : ' hidden'}><h4 class="far-title">Farther away</h4><ul class="ev-list" id="vol-far-list">${wk.far.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul></div>
-<form class="optin" id="optin" novalidate>
+<div id="vol-far"${wk.far.length ? '' : ' hidden'}><h4 class="far-title">Farther away</h4><ul class="ev-list ev-grid" id="vol-far-list">${wk.far.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul></div>
+<form class="optin optin-inline" id="optin" novalidate>
 <label class="check"><input type="checkbox" id="optin-check"> Send me upcoming volunteer events near me.</label>
 <div class="email-row" id="optin-fields" hidden><div><label for="optin-email">Email</label><input type="email" id="optin-email" autocomplete="email" required></div><button type="submit" class="btn btn-ink">Subscribe</button></div>
 <p class="meta" id="optin-msg" role="status"></p>
 <p class="meta" style="margin:0">Matched by area only. Demo: no email is sent. <a href="/privacy.html">Privacy</a></p>
 </form>
 </section>
-</div>
 
 <h2 id="match">Find your giving match</h2>
 <form class="filters" id="finder" novalidate>
@@ -129,7 +129,7 @@ function home() {
 <div><label for="f-way">Way to give</label><select id="f-way" name="way"><option value="">All ways to give</option><option value="volunteer">Volunteer time</option><option value="money">Financial gifts</option><option value="food">Food donations</option></select></div>
 <div><label for="f-near">Near (city or ZIP)</label><input type="text" id="f-near" name="near" list="near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="near-list">${nearOptions.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
 <div><label for="f-radius">Within</label><select id="f-radius" name="radius">${RANKING.radii.map((r) => `<option value="${r}"${r === RANKING.defaultRadius ? ' selected' : ''}>${r} miles</option>`).join('')}</select></div>
-<div class="actions"><button type="submit" class="btn btn-ink">Search</button><button type="button" class="btn btn-black" data-geo>Use my location</button><button type="button" class="btn" data-preset="Phoenix, AZ">Phoenix, AZ</button><button type="reset" class="btn">Reset</button></div>
+<div class="actions"><button type="submit" class="btn btn-ink">Search</button><button type="button" class="btn btn-loc" data-geo>${PIN}<span>Use my location</span></button><button type="reset" class="btn-text">Reset</button></div>
 </form>
 <p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
 <div id="prefs-line" class="prefs-line" hidden></div>

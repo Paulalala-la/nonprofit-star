@@ -54,6 +54,7 @@ function render() {
     $('list').innerHTML = [...rest.filter(hasSite), ...rest.filter((o) => !hasSite(o))]
       .map((o) => card(o, { sites: sitesOf(o.id), intents: it, remote: !hasSite(o) })).join('');
     $('list-title').textContent = 'All organizations';
+    $('list-title').hidden = !$('list').children.length;
     $('remote-wrap').hidden = true;
     count = matched.length;
     setStatus(`${count} organization${count === 1 ? '' : 's'}`, count ? '' : notice('<p>No organization matches these filters.</p><button type="reset" form="finder" class="btn">Reset filters</button>'));
@@ -65,7 +66,8 @@ function render() {
     $('featured').innerHTML = r.featured.map((x) => card(x.org, { near: near(x), featured: true, intents: it })).join('');
     $('featured-wrap').hidden = !r.featured.length;
     $('list').innerHTML = r.local.map((x) => card(x.org, { near: near(x), intents: it })).join('');
-    $('list-title').textContent = r.local.length ? 'More matches nearby' : '';
+    $('list-title').textContent = r.featured.length ? 'More matches nearby' : 'Matches nearby';
+    $('list-title').hidden = !r.local.length; // never an empty heading
     $('remote').innerHTML = r.remote.map((x) => card(x.org, { sites: [], intents: it, remote: true })).join('');
     $('remote-wrap').hidden = !r.remote.length;
     count = r.featured.length + r.local.length;
@@ -190,7 +192,8 @@ function setPlace(place) {
   if (place) { state.origin = place.point; state.label = place.label; state.area = place.area; }
   else { state.origin = null; state.label = ''; state.area = null; }
 }
-const goToResults = (instant) => $('match').scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' });
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const goToResults = (instant) => $('match').scrollIntoView({ behavior: instant || reducedMotion() ? 'instant' : 'smooth', block: 'start' });
 
 // Apply onboarding answers to the filters.
 function applyAnswers(a, place) {
@@ -271,10 +274,11 @@ document.addEventListener('click', async (ev) => {
   const geo = ev.target.closest('[data-geo]');
   if (geo) {
     goToResults(); setStatus('Finding your location...');
-    document.querySelectorAll('[data-geo]').forEach((b) => { b.disabled = true; });
+    // Loading state on every "Use my location" button; manual entry stays available.
+    document.querySelectorAll('[data-geo]').forEach((b) => { b.disabled = true; b.setAttribute('aria-busy', 'true'); b.querySelector('span').textContent = 'Finding your location...'; });
     try { setPlace(await geolocate()); syncForm(); render(); log('search'); }
     catch (e) { setStatus('Location not available', notice(`<p>${e.message} Type a city or ZIP in "Near", or use Phoenix, AZ.</p><button type="button" class="btn" data-preset="Phoenix, AZ">Use Phoenix, AZ</button>`)); $('f-near').focus(); }
-    finally { document.querySelectorAll('[data-geo]').forEach((b) => { b.disabled = false; }); }
+    finally { document.querySelectorAll('[data-geo]').forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('span').textContent = 'Use my location'; }); }
     return;
   }
   const preset = ev.target.closest('[data-preset]');

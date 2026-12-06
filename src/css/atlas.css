@@ -123,10 +123,10 @@ select { appearance: none; padding-right: var(--s-6);
 .hero-count p { margin: 0 0 var(--s-1); }
 .hero-count b { font: 700 var(--fs-3)/1 var(--sans); color: var(--ink); margin-right: var(--s-1); }
 .collage { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--s-2); max-width: 460px; justify-self: end; width: 100%; }
-.collage figure { margin: 0; position: relative; border-radius: var(--r); overflow: hidden; }
-.collage figure:first-child { grid-row: span 2; }
+.collage a { display: block; margin: 0; position: relative; border-radius: var(--r); overflow: hidden; }
+.collage a:first-child { grid-row: span 2; }
 .collage img { width: 100%; height: 100%; object-fit: cover; }
-.collage figcaption { position: absolute; left: var(--s-2); bottom: var(--s-2); background: var(--black); color: var(--white); font-size: var(--fs-0); padding: 2px var(--s-2); border-radius: var(--r-sm); }
+.collage .c-label { position: absolute; left: var(--s-2); bottom: var(--s-2); background: var(--black); color: var(--white); font-size: var(--fs-0); padding: 2px var(--s-2); border-radius: var(--r-sm); }
 @media (max-width: 899px) { .collage { justify-self: stretch; max-width: none; height: 220px; } }
 
 /* Cause tiles */
@@ -187,7 +187,7 @@ select { appearance: none; padding-right: var(--s-6);
 .spot .when { font: 700 var(--fs-0)/1.3 var(--sans); letter-spacing: .04em; text-transform: uppercase; margin: var(--s-3) 0 var(--s-1); }
 .spot h3 { font-family: var(--sans); font-weight: 800; letter-spacing: 0; font-size: var(--fs-3); }
 .spot .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
-.pill-label { border: 1px solid var(--black); border-radius: 999px; padding: 0 var(--s-2); font: 600 11px/1.6 var(--sans); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.pill-label { border: 1px solid var(--black); border-radius: 999px; padding: 0 var(--s-2); font: 600 var(--fs-0)/1.6 var(--sans); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .ev-list { list-style: none; padding: 0; margin: 0 0 var(--s-4); }
 .ev { display: grid; grid-template-columns: 56px 1fr; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: var(--line); }
 .ev:last-child { border-bottom: 0; }
@@ -545,3 +545,71 @@ details.vendor { border: 0; padding: 0; background: none; border-radius: 0; }
 .org .brand { margin: calc(-1 * var(--s-1)) 0 var(--s-2); font-size: var(--fs-0); }
 .optin-box { margin-top: var(--s-7); }
 .optin-box h2 { margin-top: 0; font-size: var(--fs-3); }
+
+/* ================= Phase 3: UI ================= */
+/* 19. Tap targets: at least 44px tall, at least 8px apart */
+.btn, button { min-height: 44px; }
+input[type=text], input[type=email], input[type=search], select { min-height: 44px; }
+.check { min-height: 44px; align-items: center; }
+.check input { width: 20px; height: 20px; margin: 0; }
+.btn-link { min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav a, .site-foot nav a, .crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-foot nav { gap: var(--s-2) var(--s-5); }
+.crumbs ol { align-items: center; }
+
+/* 12/13. One solid primary per area; secondary actions are outline or text */
+.btn-loc .ico { flex: none; }
+.btn-text { border: 0; background: none; padding: 0 var(--s-2); min-height: 44px; font: 600 var(--fs-0)/1.2 var(--sans); color: var(--black); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; }
+.btn-text:hover { background: none; color: var(--ink); }
+.vendor summary.btn { background: var(--white); color: var(--black); }
+.vendor summary.btn:hover { background: var(--tint); }
+
+/* 14. This week near you: full-width spotlight, then a two-column list */
+.week-note { margin-top: calc(-1 * var(--s-2)); }
+.week-spot .spot { width: 100%; }
+.week-spot:empty { display: none; }
+.week-list h3 { font-size: var(--fs-3); margin: var(--s-5) 0 var(--s-2); }
+.ev-grid { display: grid; grid-template-columns: 1fr; column-gap: var(--s-6); }
+@media (min-width: 760px) { .ev-grid { grid-template-columns: 1fr 1fr; } }
+.optin-inline { margin-top: var(--s-4); max-width: 40rem; }
+
+/* 15. "Sample" is a small outline tag; "Sponsored" keeps its full-size label */
+.tags .tag-sample { background: none; border: 1px solid var(--ink); }
+.ev .pill-label { display: inline-block; margin-top: var(--s-1); }
+
+/* 16. Result cards: same block order and bottom-aligned actions on every card */
+.org .body { position: relative; }
+.card-top { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: 0 0 var(--s-2); }
+.tag-dist { background: var(--ink); color: var(--white); border-radius: var(--r-sm); padding: 0 var(--s-2); font: 700 var(--fs-0)/1.7 var(--sans); }
+.tag-cause { font: 700 var(--fs-0)/1.7 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.tag-remote { font-size: var(--fs-0); line-height: 1.55; }
+.org h3 { margin: 0 0 var(--s-1); }
+.org .brand { margin: 0 0 var(--s-2); font-size: var(--fs-0); }
+.org .desc { margin: var(--s-1) 0 var(--s-3); }
+.ways-tags { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ways-tags li { background: var(--tint-2); border-radius: var(--r-sm); padding: 2px var(--s-2); font: 600 var(--fs-0)/1.5 var(--sans); }
+.card-actions { margin: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+.card-link { display: inline-flex; align-items: center; min-height: 44px; font: 600 var(--fs-0)/1.2 var(--sans); }
+.card-foot { background: var(--tint); border-top: var(--line); padding: var(--s-3) var(--s-4); font-size: var(--fs-0); line-height: 1.45; }
+.card-foot p { margin: 0 0 var(--s-1); }
+.card-foot p:last-child { margin: 0; }
+
+/* 17. Results grid: up to 3 columns; with fewer cards they share the row, no empty columns */
+.grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); } }
+@media (min-width: 980px) { .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } }
+
+/* 18. Hero photo labels link to their cause page */
+.collage .c-label { text-decoration: underline; text-underline-offset: 2px; min-height: 28px; display: inline-flex; align-items: center; }
+.collage a:hover .c-label { background: var(--ink); }
+
+/* 20. Focus stays visible on dark panels; motion respects the user's setting */
+.dark :focus-visible, .np-cta .btn-ink:focus-visible, .tag-dist:focus-visible { outline-color: var(--black); }
+.dark :focus-visible { outline-color: var(--white); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+/* 16. Align blocks across each row: every card spans two grid rows (content, footer) via subgrid,
+   so actions and footers line up even when footers differ in length. */
+@supports (grid-template-rows: subgrid) {
+  .grid { grid-auto-rows: auto; }
+  .grid > .org { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+}
