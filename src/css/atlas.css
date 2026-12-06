@@ -542,7 +542,7 @@ details.vendor { border: 0; padding: 0; background: none; border-radius: 0; }
 .chip span { font-size: 1.1em; }
 .few { margin: var(--s-2) 0 0; font-size: var(--fs-1); }
 .tag-remote { display: inline-block; border: 1px solid var(--ink); border-radius: var(--r-sm); padding: 0 var(--s-2); font: 700 11px/1.6 var(--sans); text-transform: uppercase; letter-spacing: .06em; }
-.org .brand { margin: calc(-1 * var(--s-1)) 0 var(--s-2); font-size: var(--fs-0); }
+.org .org-brand { margin: calc(-1 * var(--s-1)) 0 var(--s-2); font-size: var(--fs-0); }
 .optin-box { margin-top: var(--s-7); }
 .optin-box h2 { margin-top: 0; font-size: var(--fs-3); }
 
@@ -553,7 +553,7 @@ input[type=text], input[type=email], input[type=search], select { min-height: 44
 .check { min-height: 44px; align-items: center; }
 .check input { width: 20px; height: 20px; margin: 0; }
 .btn-link { min-height: 44px; display: inline-flex; align-items: center; }
-.site-nav > a, .site-foot nav a, .crumbs a, .brand, .site-foot .wrap > a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-nav > a, .site-foot nav a, .crumbs a, .site-head .brand, .site-foot .wrap > a { display: inline-flex; align-items: center; min-height: 44px; }
 .vendor-menu a + a { margin-top: var(--s-2); }
 .skip { min-height: 44px; display: inline-flex; align-items: center; padding: var(--s-2) var(--s-3); }
 /* Standalone links (not inside a sentence) get a 44px box */
@@ -592,7 +592,7 @@ input[type=range] { min-height: 44px; width: 100%; }
 .tag-cause { font: 700 var(--fs-0)/1.7 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
 .tag-remote { font-size: var(--fs-0); line-height: 1.55; }
 .org h3 { margin: 0 0 var(--s-1); }
-.org .brand { margin: 0 0 var(--s-2); font-size: var(--fs-0); }
+.org .org-brand { margin: 0 0 var(--s-2); font-size: var(--fs-0); }
 .org .desc { margin: var(--s-1) 0 var(--s-3); }
 .ways-tags { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ways-tags li { background: var(--tint-2); border-radius: var(--r-sm); padding: 2px var(--s-2); font: 600 var(--fs-0)/1.5 var(--sans); }

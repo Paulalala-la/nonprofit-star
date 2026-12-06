@@ -40,7 +40,7 @@ export function card(org, { sites = [], near = null, featured = false, remote = 
 ${featured ? '<img class="feat-star" src="/media/star-featured.svg" alt="" width="44" height="44"><span class="badge-sample">Featured · sample placement</span>' : ''}
 <p class="card-top">${top}</p>
 <h3>${esc(name)}</h3>
-${local ? `<p class="brand">${esc(org.name)}</p>` : ''}
+${local ? `<p class="org-brand">${esc(org.name)}</p>` : ''}
 <p class="desc">${esc(org.description)}</p>
 <ul class="ways-tags" aria-label="Ways to give">${org.ways.map((w) => `<li>${esc(WAYS[w] || w)}</li>`).join('')}</ul>
 <p class="card-actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Visit website<span class="visually-hidden">: ${esc(name)}</span></a><a class="card-link" href="/org-${esc(org.id)}.html">View profile<span class="visually-hidden">: ${esc(name)}</span></a></p>
