@@ -404,7 +404,7 @@ ${siteCities.map((c) => `<h2>${esc(c)}</h2><ul class="link-cols">${cityPages.fil
 function about() {
   const body = `<header class="page-head"><h1>About Nonprofit Star</h1>
 <p class="lede">We help students, families and neighbors find nonprofits that fit the causes and communities they care about, and we help small nonprofits get found.</p>
-<nav class="jump" aria-label="On this page"><a href="#story">Our story</a><a href="#founders">The founders</a><a href="#newsletter">The newsletter</a><a href="#vendor">I am a vendor</a></nav></header>
+<nav class="jump" aria-label="On this page"><a href="#story">Our story</a><a href="#founders">The founders</a><a href="#newsletter">The newsletter</a><a href="#for-nonprofits">For nonprofits</a></nav></header>
 
 <section aria-labelledby="story" class="story">
 <p class="eyebrow">Our story</p>
@@ -447,11 +447,10 @@ function about() {
 </form></div>
 </section>
 
-<section class="dark" aria-labelledby="vendor" style="margin-top:var(--s-7)">
-<p class="eyebrow">For nonprofits</p>
-<h2 id="vendor">I am a vendor</h2>
+<section class="dark" aria-labelledby="for-nonprofits" style="margin-top:var(--s-7)">
+<h2 id="for-nonprofits">For nonprofits</h2>
 <p class="lede">Run a nonprofit and want more people to find you? Start with a free listing, then add paid visibility if it helps.</p>
-<ul class="vendor-links">${VENDOR.map(([h, t, d]) => `<li><a href="${h}"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul>
+<ul class="np-links">${VENDOR.map(([h, t, d]) => `<li><a href="${h}"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul>
 </section>`;
   const d = 'Our story, the founders and the Arizona Weekly newsletter. Nonprofit Star helps students, families and neighbors find local nonprofits to volunteer with or donate to.';
   emit('/about.html', layout({ path: '/about.html', title: 'About Nonprofit Star', description: d, body, scripts: ['/js/optin.js'],
@@ -706,7 +705,7 @@ ${lastUpdated}`;
       S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
 }
 
-// ---------- Advertise an event (vendors) ----------
+// ---------- Advertise an event (for nonprofits) ----------
 function advertise() {
   const spot = events.find((e) => e.sponsored);
   const qas = [
