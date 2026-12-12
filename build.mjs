@@ -1,20 +1,18 @@
 // Static site generator. Writes every page into dist/ at build time.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
 import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE, mapsEmbedBase } from './config.mjs';
 import { layout, crumbs, VENDOR } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
 import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, eventsByRadius, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
+import { loadData } from './lib/data.mjs';
 import { liveEvents, weekLabel } from './src/js/events.js';
 
-const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
-const TODAY = new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD (build day)
-const orgs = read('./data/orgs.json').map((o) => ({ ...o, updated: TODAY })).sort((a, b) => a.name.localeCompare(b.name));
-const sites = read('./data/sites.json');
-const { cities } = read('./data/places.json');
-const EV = read('./data/events.json');
-const { issue } = EV;
-const rawEvents = EV.events; // shipped to the browser, which re-resolves dates for the visitor's today
+// The build day in Arizona, whatever the time zone of the machine that builds. Used only to place sample events
+// and hide past ones; it is never shown as the day something was updated.
+const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Phoenix' }).format(new Date());
+const { orgs, sites, cities, events: rawEvents, issue, comingUp, siteUpdated: SITE_UPDATED } = loadData(TODAY);
+// rawEvents are shipped to the browser, which re-resolves dates for the visitor's today
 const events = liveEvents(rawEvents, TODAY); // past events hidden; sample offsets resolved
 
 const OUT = new URL('./dist/', import.meta.url);
@@ -32,7 +30,9 @@ const orgById = Object.fromEntries(orgs.map((o) => [o.id, o]));
 const list = (arr) => arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + (arr.length > 2 ? ',' : '') + ' and ' + arr.at(-1);
 const siteCities = [...new Set(azSites.map((s) => s.city))];
 const PHOENIX = cities.find((c) => c.name === 'Phoenix');
-const lastUpdated = `<p class="meta">Last updated <time datetime="${TODAY}">${fmtDate(TODAY)}</time>.</p>`;
+// "Last updated" is the day the site's code or data last changed, or the day an organization's record was last edited.
+const updatedLine = (date) => `<p class="meta">Last updated <time datetime="${date}">${fmtDate(date)}</time>.</p>`;
+const lastUpdated = updatedLine(SITE_UPDATED);
 const clip = (s, n = 155) => (s.length > n ? s.slice(0, n - 3).replace(/\s+\S*$/, '') + '...' : s);
 const waysLower = (org) => waysText(org).toLowerCase().replace(/ · /g, ', ');
 
@@ -277,7 +277,7 @@ ${ss.length ? `<ul class="sites">${ss.map((st, i) => siteLi(st, org, i + 1)).joi
 <p>Program reach: ${esc(org.reach)}</p>
 ${taxNote}
 ${faqBlock(qas)}
-${lastUpdated}
+${updatedLine(org.updated)}
 </article>
 <aside class="side"><div class="box">
 ${map ? `${map}<p class="map-cap">Numbers match the site list. Positions are approximate.</p>` : ''}
@@ -291,9 +291,9 @@ ${verifyBadge(org)}
   const title = `${org.name}: where to volunteer and how to give | Nonprofit Star`;
   const description = clip(answer);
   emit(path, layout({ path, title, description, body, jsonld: [S.ctx([
-    S.webPage('ProfilePage', path, title, description, { mainEntity: { '@id': S.orgId(org) }, dateModified: TODAY }),
+    S.webPage('ProfilePage', path, title, description, { mainEntity: { '@id': S.orgId(org) }, dateModified: org.updated }),
     S.ngo(org, ss), S.breadcrumbs(cr), S.faqPage(qas),
-  ])] }), { title: `${org.name}: where to volunteer and how to give`, priority: '0.8' });
+  ])] }), { title: `${org.name}: where to volunteer and how to give`, priority: '0.8', modified: org.updated });
 }
 
 // ---------- Listing pages ----------
@@ -337,7 +337,7 @@ ${map ? `<aside class="side"><div class="box">${map}<p class="map-cap">Numbers m
   const description = clip(`${h1}: ${answer}`);
   const uniq = [...new Map(rows.map(({ org }) => [org.id, org])).values()];
   emit(path, layout({ path, title: `${title} | Nonprofit Star`, description, body, jsonld: [S.ctx([
-    S.webPage('CollectionPage', path, title, description, { dateModified: TODAY,
+    S.webPage('CollectionPage', path, title, description, { dateModified: SITE_UPDATED,
       mainEntity: { '@type': 'ItemList', itemListElement: uniq.map((org, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${org.id}.html`), name: org.name })) } }),
     ...(pts.length ? [...new Map(localRows.map(({ org }) => [org.id, org])).values()].map((o) => S.ngo(o, sitesOf(o))) : []), S.breadcrumbs(cr), S.faqPage(qas),
   ])] }), { title, priority: '0.7' });
@@ -551,7 +551,7 @@ function newsletter() {
   const spot = sorted.find(({ e }) => e.sponsored)?.e;
   const rest = sorted.filter(({ e }) => !e.sponsored);
   const azCities = cities.filter((c) => c.state === 'AZ');
-  const cu = EV.comingUp && EV.comingUp.date >= TODAY ? EV.comingUp : null; // hidden once past
+  const cu = comingUp && comingUp.date >= TODAY ? comingUp : null; // hidden once past
   const week = weekLabel(TODAY);
   const body = `<header class="page-head has-photo"><div><p class="eyebrow">Regional events</p><h1>What's happening near you?</h1>
 <p class="lede">Choose your region to opt in to a weekly issue covering local nonprofit events across all causes. Sponsored events are labeled.</p>
@@ -640,7 +640,7 @@ ${lastUpdated}`;
   const title = 'Places to volunteer near you, sorted by distance';
   const d = clip(answer);
   emit('/volunteer.html', layout({ path: '/volunteer.html', title: `${title} | Nonprofit Star`, description: d, body, scripts: ['/js/volunteer.js'],
-    jsonld: [S.ctx([S.webPage('CollectionPage', '/volunteer.html', title, d, { dateModified: TODAY,
+    jsonld: [S.ctx([S.webPage('CollectionPage', '/volunteer.html', title, d, { dateModified: SITE_UPDATED,
       mainEntity: { '@type': 'ItemList', itemListElement: opps.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${x.org.id}.html`), name: `${x.org.name}, ${x.site.name}` })) } }),
       S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
 }
@@ -661,6 +661,8 @@ function donateTab() {
   const givers = orgs.filter((o) => o.ways.some((w) => GIFT_WAYS.includes(w)));
   const { local, rest } = donateOrder(givers, PHOENIX);
   const direct = givers.filter((o) => o.donateUrl).length;
+  // Shown only when every listed giving link has been checked; the date is the oldest check, set by scripts/check-links.mjs.
+  const linksChecked = givers.every((o) => o.linksChecked) ? givers.map((o) => o.linksChecked).sort()[0] : null;
   const answer = `${givers.length} nonprofits accept donations. Near Phoenix you can give to ${list(local.slice(0, 3).map((x) => `${x.org.name} (${waysLower(x.org).replace('volunteer time, ', '').replace(', volunteer time', '')})`))}. Every button opens the organization's own donation page; ${SITE_NAME} never handles money.`;
   const drives = sortEvents(events.filter((e) => e.kind === 'donate'), cities, PHOENIX);
   const qas = [
@@ -676,7 +678,7 @@ function donateTab() {
 ${headPhoto('head-donate.jpg', 'Two pairs of cupped hands hold a paper heart against a pink background', '50% 72%')}
 </header>
 <div class="panels-2" style="margin-bottom:var(--s-5)">
-<div class="box"><strong>You give on their website, not ours.</strong><p class="meta" style="margin:var(--s-1) 0 0">${direct} of ${givers.length} buttons open a donation page we checked on ${fmtDate(TODAY)}. The rest open the organization's homepage. We take no share of donations.</p></div>
+<div class="box"><strong>You give on their website, not ours.</strong><p class="meta" style="margin:var(--s-1) 0 0">${direct} of ${givers.length} buttons open the organization's own donation page. The rest open its homepage.${linksChecked ? ` Links last checked ${fmtDate(linksChecked)}.` : ''} We take no share of donations.</p></div>
 <p class="taxnote" style="margin:0"><strong>Giving in 2026.</strong> ${esc(TAX_NOTE)} <a href="/giving-guide.html">Giving guide</a></p>
 </div>
 <form class="filters" id="dfinder" novalidate>
@@ -700,7 +702,7 @@ ${lastUpdated}`;
   const title = 'Ways to donate to nonprofits near you';
   const d = clip(answer);
   emit('/donate.html', layout({ path: '/donate.html', title: `${title} | Nonprofit Star`, description: d, body, scripts: ['/js/donate.js'],
-    jsonld: [S.ctx([S.webPage('CollectionPage', '/donate.html', title, d, { dateModified: TODAY,
+    jsonld: [S.ctx([S.webPage('CollectionPage', '/donate.html', title, d, { dateModified: SITE_UPDATED,
       mainEntity: { '@type': 'ItemList', itemListElement: [...local, ...rest].map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${x.org.id}.html`), name: x.org.name })) } }),
       S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
 }
@@ -745,7 +747,7 @@ ${faqBlock(qas)}
 ${lastUpdated}`;
   const d = 'How the 2026 charitable deduction works for people who take the standard deduction, and how to check a nonprofit\'s 501(c)(3) status. Not tax advice.';
   emit('/giving-guide.html', layout({ path: '/giving-guide.html', title: 'Giving guide: the 2026 charitable deduction | Nonprofit Star', description: d, body,
-    jsonld: [S.ctx([S.webPage('WebPage', '/giving-guide.html', 'Giving guide', d, { dateModified: TODAY }), S.breadcrumbs([['/', 'Home'], ['/giving-guide.html', 'Giving guide']]), S.faqPage(qas)])] }), { title: 'Giving guide: the 2026 charitable deduction', priority: '0.5' });
+    jsonld: [S.ctx([S.webPage('WebPage', '/giving-guide.html', 'Giving guide', d, { dateModified: SITE_UPDATED }), S.breadcrumbs([['/', 'Home'], ['/giving-guide.html', 'Giving guide']]), S.faqPage(qas)])] }), { title: 'Giving guide: the 2026 charitable deduction', priority: '0.5' });
 }
 
 function privacy() {
@@ -795,7 +797,7 @@ ${byPrefix((p) => ['/advertise.html', '/giving-guide.html', '/pricing.html', '/d
   writeFileSync(new URL('./robots.txt', OUT), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
   writeFileSync(new URL('./sitemap.xml', OUT), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((p) => `<url><loc>${SITE_ORIGIN}${p.path === '/index.html' ? '/' : p.path}</loc><lastmod>${TODAY}</lastmod><priority>${p.priority}</priority></url>`).join('\n')}
+${pages.map((p) => `<url><loc>${SITE_ORIGIN}${p.path === '/index.html' ? '/' : p.path}</loc><lastmod>${p.modified || SITE_UPDATED}</lastmod><priority>${p.priority}</priority></url>`).join('\n')}
 </urlset>
 `);
 }

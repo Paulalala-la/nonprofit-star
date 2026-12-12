@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs && node local.mjs",
-    "check": "node build.mjs && node check.mjs"
+    "check": "node build.mjs && node check.mjs",
+    "test": "node --test tests/",
+    "links": "node scripts/check-links.mjs"
   }
 }

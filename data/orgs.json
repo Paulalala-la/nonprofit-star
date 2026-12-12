@@ -10,7 +10,8 @@
    "Money"
   ],
   "website": "https://826national.org",
-  "donateUrl": "https://826national.org/join-the-movement/donate/"
+  "donateUrl": "https://826national.org/join-the-movement/donate/",
+  "updated": "2026-11-22"
  },
  {
   "id": "alleycat",
@@ -23,7 +24,8 @@
    "Money"
   ],
   "website": "https://alleycat.org",
-  "donateUrl": "https://www.alleycat.org/donate"
+  "donateUrl": "https://www.alleycat.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "americanhumane",
@@ -36,7 +38,8 @@
    "Money"
   ],
   "website": "https://americanhumane.org",
-  "donateUrl": "https://www.americanhumane.org/donate"
+  "donateUrl": "https://www.americanhumane.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "americanrivers",
@@ -48,7 +51,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://americanrivers.org"
+  "website": "https://americanrivers.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "arborday",
@@ -61,7 +65,8 @@
    "Money"
   ],
   "website": "https://arborday.org",
-  "donateUrl": "https://www.arborday.org/donate"
+  "donateUrl": "https://www.arborday.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "azhumane",
@@ -74,7 +79,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://azhumane.org"
+  "website": "https://azhumane.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "aspca",
@@ -87,7 +93,8 @@
    "Money"
   ],
   "website": "https://aspca.org",
-  "donateUrl": "https://www.aspca.org/ways-to-give"
+  "donateUrl": "https://www.aspca.org/ways-to-give",
+  "updated": "2026-11-22"
  },
  {
   "id": "bestfriends",
@@ -101,7 +108,8 @@
    "Time"
   ],
   "website": "https://bestfriends.org",
-  "donateUrl": "https://bestfriends.org/donate"
+  "donateUrl": "https://bestfriends.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "bgca",
@@ -114,7 +122,8 @@
    "Money"
   ],
   "website": "https://bgca.org",
-  "donateUrl": "https://www.bgca.org/ways-to-give/"
+  "donateUrl": "https://www.bgca.org/ways-to-give/",
+  "updated": "2026-11-22"
  },
  {
   "id": "cityharvest",
@@ -128,7 +137,8 @@
    "Time"
   ],
   "website": "https://cityharvest.org",
-  "donateUrl": "https://www.cityharvest.org/donate"
+  "donateUrl": "https://www.cityharvest.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "codeorg",
@@ -141,7 +151,8 @@
    "Money"
   ],
   "website": "https://code.org",
-  "donateUrl": "https://code.org/donate"
+  "donateUrl": "https://code.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "donorschoose",
@@ -153,7 +164,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://donorschoose.org"
+  "website": "https://donorschoose.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "fmsc",
@@ -167,7 +179,8 @@
    "Time"
   ],
   "website": "https://fmsc.org",
-  "donateUrl": "https://www.fmsc.org/donate"
+  "donateUrl": "https://www.fmsc.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "feedingamerica",
@@ -180,7 +193,8 @@
    "Money"
   ],
   "website": "https://feedingamerica.org",
-  "donateUrl": "https://give.feedingamerica.org/a/donate"
+  "donateUrl": "https://give.feedingamerica.org/a/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "firstbook",
@@ -193,7 +207,8 @@
    "Money"
   ],
   "website": "https://firstbook.org",
-  "donateUrl": "https://firstbook.org/donate"
+  "donateUrl": "https://firstbook.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "foodforthepoor",
@@ -206,7 +221,8 @@
    "Money"
   ],
   "website": "https://foodforthepoor.org",
-  "donateUrl": "https://foodforthepoor.org/donate"
+  "donateUrl": "https://foodforthepoor.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "guidedogs",
@@ -219,7 +235,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://guidedogs.com"
+  "website": "https://guidedogs.com",
+  "updated": "2026-11-22"
  },
  {
   "id": "keeptempebeautiful",
@@ -234,7 +251,8 @@
   ],
   "website": "https://keeptempebeautiful.org",
   "siteNote": "Cleanups move between Tempe parks. Check the organization's event page for the current location.",
-  "donateUrl": "https://keeptempebeautiful.org/donate/"
+  "donateUrl": "https://keeptempebeautiful.org/donate/",
+  "updated": "2026-11-22"
  },
  {
   "id": "khanacademy",
@@ -247,7 +265,8 @@
    "Money"
   ],
   "website": "https://khanacademy.org",
-  "donateUrl": "https://www.khanacademy.org/donate"
+  "donateUrl": "https://www.khanacademy.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "wish",
@@ -263,7 +282,8 @@
   "website": "https://wish.org",
   "chapter": "Make-A-Wish Arizona",
   "localWebsite": "https://wish.org/arizona",
-  "donateUrl": "https://wish.org/arizona/donate"
+  "donateUrl": "https://wish.org/arizona/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "mealsonwheels",
@@ -276,7 +296,8 @@
    "Money"
   ],
   "website": "https://mealsonwheelsamerica.org",
-  "donateUrl": "https://www.mealsonwheelsamerica.org/donate/"
+  "donateUrl": "https://www.mealsonwheelsamerica.org/donate/",
+  "updated": "2026-11-22"
  },
  {
   "id": "nokidhungry",
@@ -289,7 +310,8 @@
    "Money"
   ],
   "website": "https://nokidhungry.org",
-  "donateUrl": "https://www.nokidhungry.org/donate/"
+  "donateUrl": "https://www.nokidhungry.org/donate/",
+  "updated": "2026-11-22"
  },
  {
   "id": "oceanconservancy",
@@ -302,7 +324,8 @@
    "Money",
    "Time"
   ],
-  "website": "https://oceanconservancy.org"
+  "website": "https://oceanconservancy.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "projectlinus",
@@ -317,7 +340,8 @@
    "Blankets"
   ],
   "website": "https://projectlinus.org",
-  "donateUrl": "https://www.projectlinus.org/donate.php"
+  "donateUrl": "https://www.projectlinus.org/donate.php",
+  "updated": "2026-11-22"
  },
  {
   "id": "rainforesttrust",
@@ -330,7 +354,8 @@
    "Money"
   ],
   "website": "https://rainforesttrust.org",
-  "donateUrl": "https://rainforesttrust.org/donate"
+  "donateUrl": "https://rainforesttrust.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "rif",
@@ -342,7 +367,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://rif.org"
+  "website": "https://rif.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "ronaldmcdonaldhouse",
@@ -357,7 +383,8 @@
   ],
   "website": "https://ronaldmcdonaldhouse.org",
   "chapter": "Ronald McDonald House Charities of Central and Northern Arizona",
-  "localWebsite": "https://www.rmhccnaz.org"
+  "localWebsite": "https://www.rmhccnaz.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "roomtoread",
@@ -370,7 +397,8 @@
    "Money"
   ],
   "website": "https://roomtoread.org",
-  "donateUrl": "https://www.roomtoread.org/donate"
+  "donateUrl": "https://www.roomtoread.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "savethechildren",
@@ -382,7 +410,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://savethechildren.org"
+  "website": "https://savethechildren.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "sierraclubfoundation",
@@ -394,7 +423,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://sierraclubfoundation.org"
+  "website": "https://sierraclubfoundation.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "stmarysfoodbank",
@@ -409,7 +439,8 @@
    "Time"
   ],
   "website": "https://stmarysfoodbank.org",
-  "donateUrl": "https://www.stmarysfoodbank.org/donate"
+  "donateUrl": "https://www.stmarysfoodbank.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "teachforamerica",
@@ -422,7 +453,8 @@
    "Money"
   ],
   "website": "https://teachforamerica.org",
-  "donateUrl": "https://www.teachforamerica.org/donate"
+  "donateUrl": "https://www.teachforamerica.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "marinemammalcenter",
@@ -436,7 +468,8 @@
    "Time"
   ],
   "website": "https://marinemammalcenter.org",
-  "donateUrl": "https://www.marinemammalcenter.org/donate"
+  "donateUrl": "https://www.marinemammalcenter.org/donate",
+  "updated": "2026-11-22"
  },
  {
   "id": "nature",
@@ -448,7 +481,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://nature.org"
+  "website": "https://nature.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "unicefusa",
@@ -460,7 +494,8 @@
   "ways": [
    "Money"
   ],
-  "website": "https://unicefusa.org"
+  "website": "https://unicefusa.org",
+  "updated": "2026-11-22"
  },
  {
   "id": "wck",
@@ -473,7 +508,8 @@
    "Money"
   ],
   "website": "https://wck.org",
-  "donateUrl": "https://wck.org/donate/"
+  "donateUrl": "https://wck.org/donate/",
+  "updated": "2026-11-22"
  },
  {
   "id": "worldwildlife",
@@ -485,6 +521,7 @@
   "ways": [
    "Money"
   ],
-  "website": "https://worldwildlife.org"
+  "website": "https://worldwildlife.org",
+  "updated": "2026-11-22"
  }
 ]
