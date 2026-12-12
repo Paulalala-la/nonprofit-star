@@ -206,7 +206,7 @@ export function start(VI){
     g.traverse(o=>{o.userData.cause=cause.id;});
     scene.add(g);
     const el=document.createElement('button');el.type='button';el.className='vi-lbl';
-    el.addEventListener('click',()=>VI.select(cause.id,true));
+    el.addEventListener('click',()=>VI.select(cause.id,{focus:true}));
     el.addEventListener('pointerenter',()=>{hover=cause.id;});el.addEventListener('pointerleave',()=>{hover=null;});
     labelsEl.appendChild(el);
     islands.push({cause,g,flags,el,lift:0,scale:1,home:g.position.clone(),foam});
@@ -248,12 +248,18 @@ export function start(VI){
   const controls=new OrbitControls(camera,canvas);
   Object.assign(controls,{enablePan:false,enableZoom:false,enableDamping:true,dampingFactor:.08,rotateSpeed:.5,minPolarAngle:.45,maxPolarAngle:1.2});
   const homeDir=new THREE.Vector3(0,.74,.67).normalize(), sideDir=new THREE.Vector3(.67,.74,0).normalize(), nearDir=new THREE.Vector3(0,.6,.8).normalize();
-  let tw=null,hover=null,current=null,panelHadFocus=false;
+  let tw=null,hover=null,current=null;
   const topEl=document.getElementById('vi-top'),panelEl=document.getElementById('vi-panel');
   const off={x:0,y:0,tx:0,ty:0};
-  function insets(id){const w=sceneEl.clientWidth,h=sceneEl.clientHeight,desk=w>=920;
-    const tr=topEl.getBoundingClientRect(),sr=sceneEl.getBoundingClientRect(),top=(tr.height&&(desk||!id))?Math.min(tr.bottom-sr.top,h*.5):0;
-    const right=(id&&desk)?422:0,bottom=(id&&!desk)?Math.min(panelEl.offsetHeight||h*.5,h*.56):(desk?44:112);
+  /* layout numbers the frame loop needs, read when the layout can change (resize, panel open or close), not every frame */
+  const desktop=matchMedia('(min-width: 920px)'); /* same breakpoint as islands.css: panel on the right, or a bottom sheet */
+  let W=0,H=0,topBox=null;
+  function measure(){const sr=sceneEl.getBoundingClientRect(),tr=topEl.getBoundingClientRect();W=sceneEl.clientWidth;H=sceneEl.clientHeight;
+    topBox=tr.height?{left:tr.left-sr.left,right:tr.right-sr.left,top:tr.top-sr.top,bottom:tr.bottom-sr.top}:null;}
+  /* the part of the scene not covered by the title block or the panel; the camera frames the islands inside it */
+  function insets(id){const w=W,h=H,desk=desktop.matches;
+    const top=(topBox&&(desk||!id))?Math.min(topBox.bottom,h*.5):0;
+    const right=(id&&desk)?panelEl.offsetWidth+32:0,bottom=(id&&!desk)?Math.min(panelEl.offsetHeight||h*.5,h*.56):(desk?44:112);
     return {w,h,top,right,bottom,aw:Math.max(120,w-right),ah:Math.max(120,h-top-bottom)};}
   function view(id){
     const n=insets(id),tf=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),hf=tf*n.aw/n.h,vs=n.h/n.ah;
@@ -270,13 +276,14 @@ export function start(VI){
   }
   function sync(st){
     drawFlags();
-    if(st.cause!==current){const prev=current;current=st.cause;fly(current,false);
-      if(!current&&prev&&panelHadFocus){const it=islands.find(i=>i.cause.id===prev);it.el.style.visibility='visible';it.el.focus({preventScroll:true});}}
-    panelHadFocus=!!current;
+    measure();
+    if(st.cause!==current){current=st.cause;fly(current,false);}
     backBtn.hidden=!current;hint.hidden=!!current;
     islands.forEach(it=>{it.el.classList.toggle('dim',!!current);});
   }
-  VI.on(sync);
+  VI.onUpdate(sync);
+  /* app.js returns keyboard focus to an island's button when its panel closes; labels are hidden while a panel is open */
+  VI.labelFor=id=>{const el=islands.find(i=>i.cause.id===id).el;el.style.visibility='visible';return el;};
 
   /* pointer */
   const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
@@ -286,11 +293,11 @@ export function start(VI){
   canvas.addEventListener('pointerleave',()=>{hover=null;});
   canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
   canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;
-    if(moved<7){const id=pick(e);if(id&&id!==current)VI.select(id,true);}});
+    if(moved<7){const id=pick(e);if(id&&id!==current)VI.select(id,{focus:true});}});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();VI.mode3d(false);});
 
   /* size */
-  function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;if(!w||!h)return;
+  function resize(){measure();const w=W,h=H;if(!w||!h)return;
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
     controls.minDistance=8;controls.maxDistance=500;
     fly(current,true);}
@@ -306,17 +313,17 @@ export function start(VI){
     if(tw){const k=Math.min(1,(now-tw.t0)/850),e=ease(k);camera.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.q0,tw.q1,e);camera.lookAt(controls.target);
       if(k>=1){tw=null;controls.enabled=true;controls.update();}}
     else controls.update();
-    {const k=reduce?1:Math.min(1,dt*6);off.x+=(off.tx-off.x)*k;off.y+=(off.ty-off.y)*k;const W=sceneEl.clientWidth,H=sceneEl.clientHeight;camera.setViewOffset(W,H,off.x,off.y,W,H);}
+    {const k=reduce?1:Math.min(1,dt*6);off.x+=(off.tx-off.x)*k;off.y+=(off.ty-off.y)*k;camera.setViewOffset(W,H,off.x,off.y,W,H);}
     if(!reduce){const t=now/1000;
       stars.forEach(o=>{o.m.position.y=o.y+Math.sin(t*o.sp*2+o.ph)*.35;o.m.rotation.y=Math.sin(t*o.sp+o.ph)*.7;});
       walkers.forEach(o=>{const k=Math.sin(t*o.sp+o.ph)*o.amp;o.g.position.x=o.x+Math.cos(o.h)*k;o.g.position.z=o.z+Math.sin(o.h)*k;
         o.g.position.y=G+(o.amp?Math.abs(Math.sin(t*o.sp*5+o.ph))*.05:0);o.g.rotation.z=Math.sin(t*o.sp*5+o.ph)*.05;});
       hoppers.forEach(o=>{const k=Math.sin(t*1.3+o.ph);o.g.position.y=G+Math.max(0,k-.6)*.3;o.g.rotation.y=o.ry+Math.sin(t*.6+o.ph)*.35;});}
-    const w=sceneEl.clientWidth,h=sceneEl.clientHeight;
+    const w=W,h=H;
     /* stars stay out of the title area: one that drifts behind the heading or the controls is hidden */
-    {const tr=topEl.getBoundingClientRect(),sr=sceneEl.getBoundingClientRect(),pad=34;
-     stars.forEach(o=>{v3.copy(o.m.position).project(camera);const x=(v3.x*.5+.5)*w+sr.left,y=(-v3.y*.5+.5)*h+sr.top;
-       o.m.visible=!(tr.height&&x>tr.left-pad&&x<tr.right+pad&&y>tr.top-pad&&y<tr.bottom+pad);});}
+    {const b=topBox,pad=34;
+     stars.forEach(o=>{v3.copy(o.m.position).project(camera);const x=(v3.x*.5+.5)*w,y=(-v3.y*.5+.5)*h;
+       o.m.visible=!(b&&x>b.left-pad&&x<b.right+pad&&y>b.top-pad&&y<b.bottom+pad);});}
     islands.forEach(it=>{
       const sel=it.cause.id===current,hot=it.cause.id===hover&&!sel;
       const L=sel?.35:hot?.28:0,Sc=sel?1.06:1,k=reduce?1:Math.min(1,dt*9);

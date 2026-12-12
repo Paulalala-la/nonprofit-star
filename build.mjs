@@ -4,7 +4,7 @@ import { SITE_ORIGIN, SITE_NAME, IRS_TEOS, TAX_NOTE, mapsEmbedBase } from './con
 import { layout, crumbs, VENDOR } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
-import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, eventsByRadius, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
+import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, eventsByRadius, fmtDate, mapSVG, donateRow } from './src/js/render.js';
 import { islandsPage } from './lib/islands.mjs';
 import { liveEvents, weekLabel } from './src/js/events.js';
 
@@ -602,6 +602,8 @@ function volunteerTab() {
   const pg = islandsPage({ orgs, sites, cities, rawEvents, S, TODAY, lastUpdated, crumbs, SITE_NAME });
   emit('/volunteer.html', layout({ path: '/volunteer.html', title: `${pg.title} | Nonprofit Star`, description: pg.description, body: pg.body, bare: true,
     scripts: ['/js/islands/app.js'], jsonld: pg.jsonld }), { title: pg.title, priority: '0.9' });
+  const skipped = Object.entries(pg.left).filter(([, v]) => v.length).map(([k, v]) => `${k} ${v.length}`).join(', ');
+  if (skipped) console.log(`volunteer.html, not on the map: ${skipped}`);
 }
 
 // ---------- Donate tab: every organization that accepts gifts; links go to their own donation pages ----------

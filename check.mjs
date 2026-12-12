@@ -93,7 +93,7 @@ for (const f of files) if (f !== '404.html' && !sitemap.includes(f === 'index.ht
   if (/type="email"|name="(name|email)"/i.test(html)) bad('asks for a name or an email');
   if (!/history\.pushState\(null, '', state\.cause \? `\?cause=\$\{state\.cause\}` : location\.pathname\)/.test(app)) bad('the address must carry the cause and nothing else');
   // Labels on the map show the cause name; a count appears only once a location is set ("N near you").
-  if (/in Arizona['"`]\s*[:;)]|\$\{[^}]*\} in Arizona/.test(app.match(/const countText[^\n]*/)?.[0] || '')) bad('island labels must not show "N in Arizona"');
+  if (/Arizona/.test(app.match(/const countText[^\n]*/)?.[0] || 'Arizona')) bad('island labels must not show "N in Arizona"');
   // Structured data: every Arizona nonprofit, no events (they are all samples; the general check above enforces that).
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('');
   for (const o of D.orgs || []) if (!ld.includes(`/org-${o.id}.html#org`)) bad(`no structured data for ${o.name}`);
