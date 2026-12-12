@@ -45,7 +45,7 @@ for (const f of files) if (f !== '404.html' && !sitemap.includes(f === 'index.ht
 {
   const read = (f) => readFileSync(new URL(f, dist), 'utf8');
   const src = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
-  const html = read('volunteer.html'), app = read('js/islands/app.js'), scene = read('js/islands/scene.js'), vcss = read('css/islands.css');
+  const html = read('volunteer.html'), app = read('js/islands/app.js'), scene = ['scene.js', 'kit.js', 'props.js'].map((f) => read(`js/islands/${f}`)).join('\n'), vcss = read('css/islands.css');
   const three = read('js/vendor/three/three.module.min.js'), orbit = read('js/vendor/three/OrbitControls.js');
   const bad = (m) => errors.push(`volunteer.html: ${m}`);
   const D = JSON.parse(html.match(/<script type="application\/json" id="vi-data">([\s\S]*?)<\/script>/)?.[1] || '{}');
@@ -98,8 +98,8 @@ for (const f of files) if (f !== '404.html' && !sitemap.includes(f === 'index.ht
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('');
   for (const o of D.orgs || []) if (!ld.includes(`/org-${o.id}.html#org`)) bad(`no structured data for ${o.name}`);
   // Scene behavior that is cheap to assert from the source.
-  for (const [what, re] of [['pixel ratio capped at 2', /setPixelRatio\(Math\.min\(window\.devicePixelRatio\|\|1,2\)\)/], ['pauses when the tab is hidden', /if\(document\.hidden/],
-    ['falls back when the WebGL context is lost', /webglcontextlost[^\n]*mode3d\(false\)/], ['zoom is off', /enableZoom:false/], ['camera cuts under reduced motion', /if\(instant\|\|reduce\)/], ['at most 8 flags', /Math\.min\(8,/]])
+  for (const [what, re] of [['pixel ratio capped at 2', /setPixelRatio\(Math\.min\(window\.devicePixelRatio \|\| 1, 2\)\)/], ['pauses when the tab is hidden', /if \(document\.hidden\) return/],
+    ['falls back when the WebGL context is lost', /webglcontextlost[^\n]*mode3d\(false\)/], ['zoom is off', /enableZoom: false/], ['camera cuts under reduced motion', /if \(instant \|\| reduce\)/], ['at most 8 flags', /MAX_FLAGS = 8;/]])
     if (!re.test(scene)) bad(`scene: ${what} is missing`);
   // Weight: everything this page adds, as sent (gzip), stays under 700 KB.
   const { gzipSync } = await import('node:zlib');
