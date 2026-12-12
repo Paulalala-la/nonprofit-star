@@ -43,6 +43,12 @@ const hexes = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toUpperC
 const extra = hexes.filter((h) => !['#FFFFFF', '#000000', '#7BC8C8', '#75B2B8', '#498995'].includes(h));
 if (extra.length) errors.push(`atlas.css has non-palette hex: ${extra.join(', ')}`);
 if (/gradient/i.test(css)) errors.push('atlas.css uses a gradient');
+// netlify.toml lets browsers keep /js/vendor/* for a year, so a library's folder name must carry its version.
+{
+  const { existsSync } = await import('node:fs');
+  const vendor = new URL('./js/vendor/', dist);
+  if (existsSync(vendor)) for (const d of readdirSync(vendor)) if (!/\d/.test(d)) errors.push(`js/vendor/${d}: put the version in the folder name (for example three-r160)`);
+}
 const sitemap = readFileSync(new URL('./sitemap.xml', dist), 'utf8');
 for (const f of files) if (f !== '404.html' && !sitemap.includes(f === 'index.html' ? '/</loc>' : `/${f}</loc>`)) errors.push(`sitemap missing ${f}`);
 console.log(`${files.length} pages, ${blocks} JSON-LD blocks parsed`);
