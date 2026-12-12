@@ -12,6 +12,8 @@ export const address = (s) => (s.cityOnly ? `${s.city}, ${s.state}` : `${s.stree
 export const host = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 // Local actions go to the Arizona chapter site when there is one.
 export const actionUrl = (org) => org.localWebsite || org.website;
+// Where a gift goes: the organization's own donation page when we have it, else its homepage.
+export const giveUrl = (org) => org.donateUrl || org.website;
 export const waysText = (org) => org.ways.map((w) => WAYS[w] || w).join(' · ');
 export const localSitesText = (sites) => [...new Set(sites.map((s) => `${s.city}, ${s.state}`))].join(' · ');
 
@@ -20,10 +22,12 @@ export const localSitesText = (sites) => [...new Set(sites.map((s) => `${s.city}
 // distance + category, name (+ national brand), one-line description, ways to give, actions, then location in small print.
 // Local results lead with the local chapter name (when we have one); remote-only listings get a "Remote" tag.
 // near: { site, miles, count } when the visitor has a location.
-export function card(org, { sites = [], near = null, featured = false, remote = false } = {}) {
+// intents: what the visitor is looking for. When it is giving money and we have the donation page, the button goes there.
+export function card(org, { sites = [], near = null, featured = false, remote = false, intents = [] } = {}) {
   const local = !remote && (near || sites.length) && org.chapter;
   const name = local ? org.chapter : org.name;
-  const url = actionUrl(org);
+  const giving = !!org.donateUrl && intents.some((i) => i === 'money' || i === 'donate') && !intents.includes('volunteer');
+  const url = giving ? org.donateUrl : actionUrl(org);
   const top = [
     near ? `<span class="tag-dist">${esc(milesLabel(near.miles))}</span>` : '',
     remote ? '<span class="tag-remote">Remote</span>' : '',
@@ -43,7 +47,7 @@ ${featured ? '<img class="feat-star" src="/media/star-featured.svg" alt="" width
 ${local ? `<p class="org-brand">${esc(org.name)}</p>` : ''}
 <p class="desc">${esc(org.description)}</p>
 <ul class="ways-tags" aria-label="Ways to give">${org.ways.map((w) => `<li>${esc(WAYS[w] || w)}</li>`).join('')}</ul>
-<p class="card-actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">Visit website<span class="visually-hidden">: ${esc(name)}</span></a><a class="card-link" href="/org-${esc(org.id)}.html">View profile<span class="visually-hidden">: ${esc(name)}</span></a></p>
+<p class="card-actions"><a class="btn btn-ink" href="${esc(url)}" rel="noopener" data-log="outbound" data-org="${esc(org.id)}">${giving ? 'Donate on their website' : 'Visit website'}<span class="visually-hidden">: ${esc(name)}</span></a><a class="card-link" href="/org-${esc(org.id)}.html">View profile<span class="visually-hidden">: ${esc(name)}</span></a></p>
 </div>
 <div class="card-foot">${where}${org.siteNote ? `<p>${esc(org.siteNote)}</p>` : ''}<p>${esc(SITE_NOTE)}</p></div>
 </li>`;
@@ -161,7 +165,7 @@ const GIFT = { Money: 'Financial gifts', Food: 'Food donations', Blankets: 'Hand
 export function donateRow(org, near, n) {
   const giftWays = org.ways.filter((w) => GIFT[w]);
   const direct = !!org.donateUrl;
-  const url = org.donateUrl || org.website;
+  const url = giveUrl(org);
   return `<li class="opp don" data-n="${n}">
 ${distCell(near ? near.miles : null)}
 <div class="opp-body">

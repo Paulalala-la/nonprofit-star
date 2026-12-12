@@ -68,7 +68,8 @@ function render() {
     $('list').innerHTML = r.local.map((x) => card(x.org, { near: near(x), intents: it })).join('');
     $('list-title').textContent = r.featured.length ? 'More matches nearby' : 'Matches nearby';
     $('list-title').hidden = !r.local.length; // never an empty heading
-    $('remote').innerHTML = r.remote.map((x) => card(x.org, { sites: [], intents: it, remote: true })).join('');
+    // An organization whose nearest site is beyond the radius shows that site and its distance; one with no site is "Remote".
+    $('remote').innerHTML = r.remote.map((x) => card(x.org, x.site ? { near: near(x), intents: it } : { intents: it, remote: true })).join('');
     $('remote-wrap').hidden = !r.remote.length;
     count = r.featured.length + r.local.length;
     if (!count) {
@@ -243,6 +244,8 @@ form.addEventListener('submit', (ev) => {
   if (!nearText.trim()) { setPlace(null); render(); return; }
   const res = resolve(nearText);
   if (res.error) { setStatus('Check the place you typed', notice(`<p>${res.error}</p><button type="button" class="btn" data-preset="Phoenix, AZ">Use Phoenix, AZ</button>`)); $('f-near').focus(); return; }
+  // Picking a place fires this twice (the field's change, then the button or Enter); the second one has nothing new.
+  if (state.origin && res.label === state.label) return;
   setPlace(res); render(); log('search');
 });
 form.addEventListener('change', (ev) => {

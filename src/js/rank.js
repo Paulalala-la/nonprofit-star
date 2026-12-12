@@ -49,7 +49,8 @@ function timeliness(org, now) {
 
 // Returns { radius, widened, featured, local, remote }.
 // local: orgs with a site inside the radius, each with its nearest site.
-// remote: orgs with no local site (Nationwide / Online), listed after local.
+// remote: every other match, listed after local: orgs with no site at all ({ org }), and orgs whose nearest site
+// is beyond the radius ({ org, site, miles, siteCount }).
 export function rank({ orgs, sites, origin, intents = [], causes = [], radius = null, now = Date.now() }) {
   const W = RANKING.weights;
   const pool = orgs.filter((o) => matchesIntent(o, intents));
@@ -96,7 +97,8 @@ export function rank({ orgs, sites, origin, intents = [], causes = [], radius = 
   const featuredIds = new Set(featured.map((x) => x.org.id));
   const local = scored.filter((x) => !featuredIds.has(x.org.id));
 
-  const remoteSorted = remote
+  const beyond = withSites.filter((x) => x.miles > r).sort((a, b) => a.miles - b.miles);
+  const remoteSorted = [...beyond, ...remote]
     .map((x) => ({ ...x, causeMatch: causes.length === 0 || causes.includes(x.org.cause) }))
     .sort((a, b) => Number(b.causeMatch) - Number(a.causeMatch));
 
