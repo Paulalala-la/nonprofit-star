@@ -142,7 +142,7 @@ function home() {
 <h3 class="group-title" id="list-title">All organizations</h3>
 <ul class="grid" id="list">${[...orgs.filter((o) => !featuredIds.has(o.id) && sitesOf(o).length), ...orgs.filter((o) => !featuredIds.has(o.id) && !sitesOf(o).length)]
   .map((o) => card(o, { sites: sitesOf(o), remote: !sitesOf(o).length })).join('')}</ul>
-<div id="remote-wrap" hidden><h3 class="group-title">Nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
+<div id="remote-wrap" hidden><h3 class="group-title">Farther away, nationwide and online</h3><p class="meta">No listed site within your radius. You can still give or help online.</p><ul class="grid" id="remote"></ul></div>
 </div>
 
 <section class="box optin-box" aria-labelledby="optin2-title">
