@@ -1,0 +1,46 @@
+# Rebuilds the live site every two days so event dates, "last updated" dates and the pages search engines and
+# AI assistants read stay current, even when nobody has changed anything.
+#
+# It publishes whatever is on the main branch, and only if `npm run check` passes. If the check fails, nothing is
+# published and the live site stays as it was.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   NETLIFY_AUTH_TOKEN  a Netlify personal access token
+#   NETLIFY_SITE_ID     the site's ID (Netlify > Site configuration > Site details)
+name: Refresh the live site
+
+on:
+  schedule:
+    # 12:00 UTC is 5:00 AM in Arizona, all year (Arizona has no daylight saving time).
+    # "*/2" means the odd days of each month: 1, 3, 5 ... After a 31-day month it runs on the 31st and again on the 1st.
+    - cron: '0 12 */2 * *'
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+concurrency:
+  group: refresh-site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Phoenix # "today" for event dates is the Arizona date, not the server's
+      SITE_ORIGIN: https://nonprofit-star.netlify.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and check
+        run: npm run check
+      - name: Publish to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes netlify-cli@24 deploy --prod --no-build --dir=dist --functions=netlify/functions --message "Scheduled refresh"
