@@ -26,6 +26,10 @@ for (const f of files) {
   const t = html.match(/<title>(.*?)<\/title>/)?.[1]; const d = html.match(/<meta name="description" content="(.*?)">/)?.[1];
   if (titles.has(t)) errors.push(`${f}: duplicate title with ${titles.get(t)}`); titles.set(t, f);
   if (descs.has(d)) errors.push(`${f}: duplicate description with ${descs.get(d)}`); descs.set(d, f);
+  // The site's Content-Security-Policy (netlify.toml) runs only script files from this site. An inline script would
+  // be blocked in production, so it fails here first. Data blocks (JSON, JSON-LD) are not scripts.
+  for (const m of html.matchAll(/<script([^>]*)>/g)) if (!/\bsrc=/.test(m[1]) && !/type="application\/(ld\+)?json"/.test(m[1])) errors.push(`${f}: inline script (${m[1].trim() || 'no type'}); move it to a file or add its hash to the policy in netlify.toml`);
+  if (/\son[a-z]+="/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''))) errors.push(`${f}: inline event handler attribute`);
   const text = html.replace(/<script[\s\S]*?<\/script>/g, '');
   if (/\b(jobs?|careers?|hiring)\b/i.test(text)) errors.push(`${f}: job-related copy`);
   if (/\p{Extended_Pictographic}/u.test(text)) errors.push(`${f}: emoji`);
