@@ -5,6 +5,7 @@ import { layout, crumbs, VENDOR } from './lib/layout.mjs';
 import * as S from './lib/schema.mjs';
 import { rank, RANKING, haversineMiles } from './src/js/rank.js';
 import { esc, card, CAUSES, WAYS, SITE_NOTE, address, actionUrl, host, waysText, eventCard, eventRow, sortEvents, eventsByRadius, fmtDate, mapSVG, oppRow, donateRow } from './src/js/render.js';
+import { islandsPage } from './lib/islands.mjs';
 import { liveEvents, weekLabel } from './src/js/events.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url)));
@@ -597,52 +598,10 @@ ${cu ? `<div class="coming"><div class="circle"><small>${fmtDate(cu.date).split(
 
 // ---------- Volunteer tab: every volunteer site, sorted by distance ----------
 function volunteerTab() {
-  const opps = sites.filter((s) => s.volunteer).map((s) => ({ site: s, org: orgById[s.org], miles: haversineMiles(PHOENIX, s) }))
-    .sort((a, b) => a.miles - b.miles);
-  const noSite = orgs.filter((o) => o.ways.includes('Time') && !sitesOf(o).length);
-  const pts = opps.filter((x) => !x.site.cityOnly).map((x, i) => ({ n: i + 1, id: x.org.id, name: `${x.org.name}, ${x.site.name}`, lat: x.site.lat, lng: x.site.lng }));
-  const first = opps.slice(0, 3);
-  const answer = `${opps.length} places to volunteer are listed. Closest to downtown Phoenix: ${list(first.map((x) => `${x.org.name}'s ${x.site.name}, ${address(x.site)}`))}.`;
-  const volEvents = sortEvents(events.filter((e) => e.kind === 'volunteer'), cities, PHOENIX);
-  const qas = [
-    ['Where can I volunteer near Phoenix?', `${list(first.map((x) => `${x.org.name} at ${address(x.site)}`))} are the closest listed sites to downtown Phoenix.`],
-    ['How do I sign up?', `Sign up on each organization's own website. ${SITE_NAME} links to it and does not handle sign-ups.`],
-    ['Are hours listed?', `No. ${SITE_NOTE}`],
-  ];
-  const cr = [['/', 'Home'], ['/volunteer.html', 'Volunteer']];
-  const body = `${crumbs(cr)}
-<header class="page-head has-photo"><div><p class="eyebrow">Volunteer</p><h1>Places to volunteer near you</h1>
-<p class="answer">${esc(answer)}</p></div>
-${headPhoto('head-volunteer.jpg', 'Two volunteers in white shirts pick up plastic litter among tall grass at sunset')}
-</header>
-<form class="filters" id="vfinder" novalidate>
-<div><label for="v-near">Near (city or ZIP)</label><input type="text" id="v-near" list="v-near-list" placeholder="Tempe, AZ or 85281" autocomplete="postal-code"><datalist id="v-near-list">${[...new Set(sites.map((s) => `${s.city}, ${s.state}`))].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
-<div><label for="v-radius">Within</label><select id="v-radius"><option value="">Any distance</option>${RANKING.radii.map((r) => `<option value="${r}">${r} miles</option>`).join('')}</select></div>
-<div><label for="v-cause">Cause</label><select id="v-cause"><option value="">All causes</option>${Object.entries(CAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-<div class="actions"><button type="submit" class="btn btn-ink">Sort by distance</button><button type="button" class="btn btn-black" id="v-geo">Use my location</button><button type="button" class="btn" data-vpreset="Phoenix, AZ">Phoenix, AZ</button></div>
-</form>
-<p class="near-hint">Your exact location stays in this browser. We only use it to measure distances.</p>
-<p class="status" id="v-status">${opps.length} places to volunteer, closest to Phoenix, AZ first</p>
-<div class="status-note" id="v-note"></div>
-<div class="two">
-<section aria-labelledby="opps-title"><h2 id="opps-title" class="visually-hidden">All places to volunteer</h2>
-<ol class="opps" id="opps">${opps.map((x, i) => oppRow(x.site, x.org, x.miles, i + 1)).join('')}</ol></section>
-<aside class="side"><div class="box"><div id="v-map">${mapSVG({ origin: PHOENIX, radius: 50, points: pts, cities: cities.filter((c) => c.state === 'AZ'), title: 'Map of places to volunteer near Phoenix' })}</div><p class="map-cap">Numbers match the list. Positions are approximate.</p></div></aside>
-</div>
-<h2>Volunteer events this week</h2>
-<p class="meta">Sample events from the <a href="/arizona-issue-01.html">Arizona Weekly sample issue</a>, sorted by date and distance. Organizers are fictional.</p>
-<ul class="ev-list box" id="v-events">${volEvents.map(({ e, miles }) => eventRow(e, miles)).join('')}</ul>
-<h2>Volunteer without a local site</h2>
-<p>These organizations list volunteer time as a way to help but have no site in our directory yet. Check their websites for programs near you.</p>
-<ul class="link-cols">${noSite.map((o) => `<li><a href="/org-${o.id}.html">${esc(o.name)}</a> <span class="meta">· ${esc(o.tagline)} · ${esc(o.reach)}</span></li>`).join('')}</ul>
-${faqBlock(qas)}
-${lastUpdated}`;
-  const title = 'Places to volunteer near you, sorted by distance';
-  const d = clip(answer);
-  emit('/volunteer.html', layout({ path: '/volunteer.html', title: `${title} | Nonprofit Star`, description: d, body, scripts: ['/js/volunteer.js'],
-    jsonld: [S.ctx([S.webPage('CollectionPage', '/volunteer.html', title, d, { dateModified: TODAY,
-      mainEntity: { '@type': 'ItemList', itemListElement: opps.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: S.abs(`/org-${x.org.id}.html`), name: `${x.org.name}, ${x.site.name}` })) } }),
-      S.breadcrumbs(cr), S.faqPage(qas)])] }), { title, priority: '0.9' });
+  // The page is the "cause islands" map; see lib/islands.mjs. Arizona nonprofits and events only.
+  const pg = islandsPage({ orgs, sites, cities, rawEvents, S, TODAY, lastUpdated, crumbs, SITE_NAME });
+  emit('/volunteer.html', layout({ path: '/volunteer.html', title: `${pg.title} | Nonprofit Star`, description: pg.description, body: pg.body, bare: true,
+    scripts: ['/js/islands/app.js'], jsonld: pg.jsonld }), { title: pg.title, priority: '0.9' });
 }
 
 // ---------- Donate tab: every organization that accepts gifts; links go to their own donation pages ----------
