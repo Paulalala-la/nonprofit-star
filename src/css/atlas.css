@@ -60,7 +60,7 @@ img { max-width: 100%; height: auto; display: block; }
 .brand img { height: 40px; width: auto; }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); margin-left: auto; font-size: var(--fs-0); }
 .site-nav a { text-decoration: none; font-weight: 500; }
-.site-nav a:hover, .site-nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--ocean); text-decoration-thickness: 2px; }
+.site-nav a:hover, .site-nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--ocean); text-decoration-thickness: 2px; }
 .site-nav .btn { margin-left: var(--s-2); }
 @media (max-width: 759px) {
   .site-nav { width: 100%; margin-left: 0; gap: var(--s-2) var(--s-4); }
@@ -90,6 +90,7 @@ img { max-width: 100%; height: auto; display: block; }
 .btn-aqua:hover { background: var(--white); }
 .btn-wide { width: 100%; }
 .btn-link { border: 0; background: none; padding: 0; min-height: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.view-switch { margin: var(--s-3) 0 0; }
 .btn-link:hover { background: none; }
 button:disabled { opacity: .6; cursor: progress; }
 label, .label { display: block; font: 600 var(--fs-0)/1.3 var(--sans); margin-bottom: var(--s-1); }

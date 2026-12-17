@@ -14,6 +14,7 @@
 .vi-bar input { width: 11.5rem; }
 .vi-status { font-size: var(--fs-0); margin: 0; }
 .vi-status.bad { font-weight: 700; }
+.vi-switch { margin: var(--s-3) 0 0; }
 .vi-causes { list-style: none; padding: 0; margin: var(--s-5) 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .vi-causes > li { border: 1px solid var(--rule); border-radius: var(--r-lg); padding: var(--s-4); background: var(--white); }
 .vi-causes p { margin: var(--s-2) 0; font-size: var(--fs-0); }
@@ -71,6 +72,8 @@ body.vi-3d > main { flex: 1; min-height: 0; position: relative; max-width: none;
 .has3d .vi-lead { font-size: var(--fs-1); }
 .has3d .vi-bar { margin-top: var(--s-3); }
 .has3d .vi-bar > * { pointer-events: auto; }
+.has3d .vi-switch a { pointer-events: auto; background: var(--vi-card); }
+.has3d .vi-switch a:hover { background: var(--white); }
 .has3d .vi-status { display: inline-block; background: var(--vi-card); padding: 2px var(--s-3); border-radius: 999px; }
 .has3d .vi-causes { display: none; }
 .has3d .vi-panel { position: absolute; z-index: 3; right: var(--s-4); top: var(--s-4); bottom: var(--s-4); width: 390px; margin: 0; overflow: auto; overscroll-behavior: contain; box-shadow: var(--vi-shadow); }
