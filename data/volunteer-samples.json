@@ -1,0 +1,669 @@
+{
+ "note": "Sample volunteering events for /volunteer.html only, so the demo shows what a full map looks like. Every organizer is fictional and every record is marked sample: true; the page labels each one \"Sample\" and gives it no link. causes are island ids from data/islands.json. offset is days from today, so they always fall in the coming two weeks. Set \"use\" to false (or delete this file's events) to show only data/events.json.",
+ "use": true,
+ "events": [
+  {
+   "id": "vs1",
+   "sample": true,
+   "title": "Walk shelter dogs at sunrise",
+   "organizer": "Paws & Porch Rescue",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4404,
+   "lng": -112.114,
+   "causes": [
+    "animals"
+   ],
+   "offset": 2,
+   "time": "7:00\u20139:00 AM"
+  },
+  {
+   "id": "vs2",
+   "sample": true,
+   "title": "Kitten nursery helpers",
+   "organizer": "Desert Cat Haven",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.4495,
+   "lng": -111.972,
+   "causes": [
+    "animals"
+   ],
+   "offset": 5,
+   "time": "10:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs3",
+   "sample": true,
+   "title": "Wildlife habitat cleanup",
+   "organizer": "Sonoran Wildlife Friends",
+   "city": "Scottsdale",
+   "state": "AZ",
+   "lat": 33.4622,
+   "lng": -111.9501,
+   "causes": [
+    "animals",
+    "environment"
+   ],
+   "offset": 6,
+   "time": "6:30\u20139:30 AM"
+  },
+  {
+   "id": "vs4",
+   "sample": true,
+   "title": "Horse barn morning chores",
+   "organizer": "Saguaro Equine Sanctuary",
+   "city": "Gilbert",
+   "state": "AZ",
+   "lat": 33.3528,
+   "lng": -111.805,
+   "causes": [
+    "animals"
+   ],
+   "offset": 9,
+   "time": "7:00\u201310:00 AM"
+  },
+  {
+   "id": "vs5",
+   "sample": true,
+   "title": "Pet food bank deliveries",
+   "organizer": "Paws Pantry",
+   "city": "Glendale",
+   "state": "AZ",
+   "lat": 33.5707,
+   "lng": -112.194,
+   "causes": [
+    "animals",
+    "food"
+   ],
+   "offset": 7,
+   "time": "9:00\u201311:30 AM"
+  },
+  {
+   "id": "vs6",
+   "sample": true,
+   "title": "Trail restoration day",
+   "organizer": "Mountain Preserve Stewards",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4244,
+   "lng": -112.074,
+   "causes": [
+    "environment"
+   ],
+   "offset": 3,
+   "time": "6:00\u201310:00 AM"
+  },
+  {
+   "id": "vs7",
+   "sample": true,
+   "title": "Plant shade trees on our street",
+   "organizer": "Cool Streets Project",
+   "city": "Mesa",
+   "state": "AZ",
+   "lat": 33.4232,
+   "lng": -111.8235,
+   "causes": [
+    "environment"
+   ],
+   "offset": 4,
+   "time": "7:00\u201310:00 AM"
+  },
+  {
+   "id": "vs9",
+   "sample": true,
+   "title": "Build a community garden",
+   "organizer": "Roots Garden Collective",
+   "city": "Glendale",
+   "state": "AZ",
+   "lat": 33.5227,
+   "lng": -112.162,
+   "causes": [
+    "environment",
+    "food"
+   ],
+   "offset": 10,
+   "time": "8:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs10",
+   "sample": true,
+   "title": "Forest trail day",
+   "organizer": "Pines Trail Crew",
+   "city": "Flagstaff",
+   "state": "AZ",
+   "lat": 35.2143,
+   "lng": -111.6193,
+   "causes": [
+    "environment"
+   ],
+   "offset": 13,
+   "time": "9:00 AM\u20131:00 PM"
+  },
+  {
+   "id": "vs12",
+   "sample": true,
+   "title": "Saturday produce sorting",
+   "organizer": "Harvest Share",
+   "city": "Chandler",
+   "state": "AZ",
+   "lat": 33.2982,
+   "lng": -111.7933,
+   "causes": [
+    "food"
+   ],
+   "offset": 4,
+   "time": "8:00\u201311:00 AM"
+  },
+  {
+   "id": "vs15",
+   "sample": true,
+   "title": "Math tutoring night",
+   "organizer": "Learning Bridge",
+   "city": "Mesa",
+   "state": "AZ",
+   "lat": 33.4152,
+   "lng": -111.8635,
+   "causes": [
+    "education"
+   ],
+   "offset": 7,
+   "time": "6:00\u20137:30 PM"
+  },
+  {
+   "id": "vs16",
+   "sample": true,
+   "title": "School supply drive sorting",
+   "organizer": "Ready to Learn",
+   "city": "Peoria",
+   "state": "AZ",
+   "lat": 33.6126,
+   "lng": -112.2614,
+   "causes": [
+    "education"
+   ],
+   "offset": 12,
+   "time": "9:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs17",
+   "sample": true,
+   "title": "Kids art afternoon",
+   "organizer": "Canyon Arts Studio",
+   "city": "Scottsdale",
+   "state": "AZ",
+   "lat": 33.4702,
+   "lng": -111.9421,
+   "causes": [
+    "arts",
+    "education"
+   ],
+   "offset": 6,
+   "time": "1:00\u20134:00 PM"
+  },
+  {
+   "id": "vs18",
+   "sample": true,
+   "title": "Blood drive check-in helpers",
+   "organizer": "Community Health Circle",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.4335,
+   "lng": -111.948,
+   "causes": [
+    "health"
+   ],
+   "offset": 3,
+   "time": "8:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs19",
+   "sample": true,
+   "title": "Free clinic front desk",
+   "organizer": "Neighbors Clinic",
+   "city": "Glendale",
+   "state": "AZ",
+   "lat": 33.5787,
+   "lng": -112.186,
+   "causes": [
+    "health"
+   ],
+   "offset": 9,
+   "time": "5:00\u20138:00 PM"
+  },
+  {
+   "id": "vs20",
+   "sample": true,
+   "title": "Senior wellness walk",
+   "organizer": "Golden Steps",
+   "city": "Chandler",
+   "state": "AZ",
+   "lat": 33.2902,
+   "lng": -111.8333,
+   "causes": [
+    "health"
+   ],
+   "offset": 11,
+   "time": "7:00\u20138:30 AM"
+  },
+  {
+   "id": "vs21",
+   "sample": true,
+   "title": "Build day: frame a home",
+   "organizer": "Homes Side by Side",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4644,
+   "lng": -112.058,
+   "causes": [
+    "housing"
+   ],
+   "offset": 6,
+   "time": "6:30 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs22",
+   "sample": true,
+   "title": "Assemble welcome-home kits",
+   "organizer": "First Night Home",
+   "city": "Mesa",
+   "state": "AZ",
+   "lat": 33.3752,
+   "lng": -111.8075,
+   "causes": [
+    "housing"
+   ],
+   "offset": 3,
+   "time": "10:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs23",
+   "sample": true,
+   "title": "Cooling center water station",
+   "organizer": "Heat Relief Neighbors",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4404,
+   "lng": -112.042,
+   "causes": [
+    "housing",
+    "health"
+   ],
+   "offset": 1,
+   "time": "12:00\u20134:00 PM"
+  },
+  {
+   "id": "vs24",
+   "sample": true,
+   "title": "Mural painting weekend",
+   "organizer": "Barrio Color Works",
+   "city": "Tucson",
+   "state": "AZ",
+   "lat": 32.2466,
+   "lng": -110.9347,
+   "causes": [
+    "arts"
+   ],
+   "offset": 8,
+   "time": "8:00\u201311:00 AM"
+  },
+  {
+   "id": "vs25",
+   "sample": true,
+   "title": "Community theater ushers",
+   "organizer": "Stagehouse Players",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.3935,
+   "lng": -111.892,
+   "causes": [
+    "arts"
+   ],
+   "offset": 5,
+   "time": "6:00\u20139:30 PM"
+  },
+  {
+   "id": "vs26",
+   "sample": true,
+   "title": "Museum family day guides",
+   "organizer": "Desert Heritage Museum",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4484,
+   "lng": -112.122,
+   "causes": [
+    "arts",
+    "youth"
+   ],
+   "offset": 10,
+   "time": "10:00 AM\u20132:00 PM"
+  },
+  {
+   "id": "vs27",
+   "sample": true,
+   "title": "Saturday mentor meetup",
+   "organizer": "Big Sky Mentors",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4804,
+   "lng": -112.114,
+   "causes": [
+    "youth"
+   ],
+   "offset": 4,
+   "time": "10:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs28",
+   "sample": true,
+   "title": "Family play day helpers",
+   "organizer": "Little Saguaros",
+   "city": "Gilbert",
+   "state": "AZ",
+   "lat": 33.3288,
+   "lng": -111.821,
+   "causes": [
+    "youth"
+   ],
+   "offset": 6,
+   "time": "9:00\u201311:30 AM"
+  },
+  {
+   "id": "vs29",
+   "sample": true,
+   "title": "Diaper bank packing night",
+   "organizer": "Cradle Care Collective",
+   "city": "Mesa",
+   "state": "AZ",
+   "lat": 33.4232,
+   "lng": -111.8555,
+   "causes": [
+    "youth",
+    "community"
+   ],
+   "offset": 2,
+   "time": "6:00\u20138:00 PM"
+  },
+  {
+   "id": "vs30",
+   "sample": true,
+   "title": "Youth soccer clinic coaches",
+   "organizer": "Sunrise Kicks",
+   "city": "Glendale",
+   "state": "AZ",
+   "lat": 33.5787,
+   "lng": -112.202,
+   "causes": [
+    "youth"
+   ],
+   "offset": 11,
+   "time": "8:00\u201310:00 AM"
+  },
+  {
+   "id": "vs31",
+   "sample": true,
+   "title": "Friendly visits and card games",
+   "organizer": "Porchlight Seniors",
+   "city": "Scottsdale",
+   "state": "AZ",
+   "lat": 33.4782,
+   "lng": -111.9341,
+   "causes": [
+    "seniors"
+   ],
+   "offset": 3,
+   "time": "2:00\u20134:00 PM"
+  },
+  {
+   "id": "vs32",
+   "sample": true,
+   "title": "Deliver meals to older neighbors",
+   "organizer": "Sunset Suppers",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4644,
+   "lng": -112.074,
+   "causes": [
+    "seniors",
+    "food"
+   ],
+   "offset": 1,
+   "time": "10:30 AM\u201312:30 PM"
+  },
+  {
+   "id": "vs33",
+   "sample": true,
+   "title": "Tech help hour for seniors",
+   "organizer": "Silver Screens",
+   "city": "Chandler",
+   "state": "AZ",
+   "lat": 33.2662,
+   "lng": -111.8333,
+   "causes": [
+    "seniors",
+    "education"
+   ],
+   "offset": 8,
+   "time": "1:00\u20133:00 PM"
+  },
+  {
+   "id": "vs34",
+   "sample": true,
+   "title": "Yard help for older homeowners",
+   "organizer": "Good Fence Neighbors",
+   "city": "Tucson",
+   "state": "AZ",
+   "lat": 32.2146,
+   "lng": -110.9587,
+   "causes": [
+    "seniors",
+    "community"
+   ],
+   "offset": 9,
+   "time": "7:00\u201310:00 AM"
+  },
+  {
+   "id": "vs35",
+   "sample": true,
+   "title": "Care package assembly",
+   "organizer": "Home Front Friends",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4724,
+   "lng": -112.05,
+   "causes": [
+    "veterans"
+   ],
+   "offset": 5,
+   "time": "5:30\u20137:30 PM"
+  },
+  {
+   "id": "vs36",
+   "sample": true,
+   "title": "Rides to the clinic",
+   "organizer": "Valley Vets Wheels",
+   "city": "Peoria",
+   "state": "AZ",
+   "lat": 33.5486,
+   "lng": -112.2054,
+   "causes": [
+    "veterans",
+    "health"
+   ],
+   "offset": 7,
+   "time": "8:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs37",
+   "sample": true,
+   "title": "Veterans resource fair greeters",
+   "organizer": "Service to Service",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.4255,
+   "lng": -111.9,
+   "causes": [
+    "veterans"
+   ],
+   "offset": 12,
+   "time": "9:00 AM\u20131:00 PM"
+  },
+  {
+   "id": "vs38",
+   "sample": true,
+   "title": "Honor garden planting day",
+   "organizer": "Desert Honor Garden",
+   "city": "Prescott",
+   "state": "AZ",
+   "lat": 34.572,
+   "lng": -112.4205,
+   "causes": [
+    "veterans",
+    "environment"
+   ],
+   "offset": 13,
+   "time": "8:00\u201311:00 AM"
+  },
+  {
+   "id": "vs39",
+   "sample": true,
+   "title": "Adaptive sports day buddies",
+   "organizer": "Open Field Athletics",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.4015,
+   "lng": -111.988,
+   "causes": [
+    "disability"
+   ],
+   "offset": 4,
+   "time": "8:00\u201311:00 AM"
+  },
+  {
+   "id": "vs40",
+   "sample": true,
+   "title": "Sensory-friendly movie morning",
+   "organizer": "Quiet Seats",
+   "city": "Mesa",
+   "state": "AZ",
+   "lat": 33.4232,
+   "lng": -111.8715,
+   "causes": [
+    "disability",
+    "arts"
+   ],
+   "offset": 6,
+   "time": "9:30 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs41",
+   "sample": true,
+   "title": "Accessible trail outing guides",
+   "organizer": "Trails for All",
+   "city": "Scottsdale",
+   "state": "AZ",
+   "lat": 33.5342,
+   "lng": -111.9581,
+   "causes": [
+    "disability",
+    "environment"
+   ],
+   "offset": 10,
+   "time": "7:00\u201310:00 AM"
+  },
+  {
+   "id": "vs42",
+   "sample": true,
+   "title": "Wheelchair ramp build",
+   "organizer": "Ramp Up Arizona",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4324,
+   "lng": -112.098,
+   "causes": [
+    "disability",
+    "housing"
+   ],
+   "offset": 8,
+   "time": "7:00 AM\u201312:00 PM"
+  },
+  {
+   "id": "vs43",
+   "sample": true,
+   "title": "Neighborhood block cleanup",
+   "organizer": "Roosevelt Row Neighbors",
+   "city": "Phoenix",
+   "state": "AZ",
+   "lat": 33.4644,
+   "lng": -112.09,
+   "causes": [
+    "community"
+   ],
+   "offset": 2,
+   "time": "7:30\u201310:00 AM"
+  },
+  {
+   "id": "vs44",
+   "sample": true,
+   "title": "Community fridge restock",
+   "organizer": "Corner Fridge Crew",
+   "city": "Tempe",
+   "state": "AZ",
+   "lat": 33.3855,
+   "lng": -111.948,
+   "causes": [
+    "community",
+    "food"
+   ],
+   "offset": 3,
+   "time": "5:00\u20136:30 PM"
+  },
+  {
+   "id": "vs45",
+   "sample": true,
+   "title": "Free tax prep greeters",
+   "organizer": "Neighbors Count",
+   "city": "Glendale",
+   "state": "AZ",
+   "lat": 33.5307,
+   "lng": -112.186,
+   "causes": [
+    "community"
+   ],
+   "offset": 9,
+   "time": "9:00 AM\u20131:00 PM"
+  },
+  {
+   "id": "vs46",
+   "sample": true,
+   "title": "Park movie night setup",
+   "organizer": "Friends of the Plaza",
+   "city": "Chandler",
+   "state": "AZ",
+   "lat": 33.3302,
+   "lng": -111.8333,
+   "causes": [
+    "community",
+    "youth"
+   ],
+   "offset": 5,
+   "time": "5:00\u20138:00 PM"
+  },
+  {
+   "id": "vs47",
+   "sample": true,
+   "title": "Heat relief supply drive",
+   "organizer": "Yuma Helping Hands",
+   "city": "Yuma",
+   "state": "AZ",
+   "lat": 32.6607,
+   "lng": -114.6117,
+   "causes": [
+    "community",
+    "health"
+   ],
+   "offset": 12,
+   "time": "8:00\u201311:00 AM"
+  }
+ ]
+}

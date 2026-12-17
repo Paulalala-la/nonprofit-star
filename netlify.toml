@@ -16,8 +16,9 @@
     X-Frame-Options = "DENY"
     # The browser runs only scripts served by this site, and sends form and API data only to this site.
     # Inline style attributes are allowed (the pages use them); inline scripts are not (check.mjs enforces it).
+    # The one hash in script-src is the import map on /volunteer.html, which tells the browser where Three.js is.
     # The only outside content is the Google map on the newsletter page.
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-Q2qq7qoiK0YKTcN4kXd/GVpbMHTscDWrwfo8KhMat8g='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
 
 # Third-party libraries. Each sits in a folder named with its version (js/vendor/three-r160/), so a file at a
 # given address never changes and browsers may keep it for a year.

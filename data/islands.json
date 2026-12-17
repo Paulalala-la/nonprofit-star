@@ -1,0 +1,173 @@
+{
+ "note": "One entry per island on /volunteer.html. To add a cause, add an entry: id (used in the address, ?cause=id), name and desc (shown on the page), siteCauses (the cause values in data/orgs.json and data/events.json that belong on this island), props (a prop set in src/js/islands/scene.js; use \"generic\" for a small adobe building, two trees and a few people), color and ground (ring and land colors in the 3D scene only), and cell (column and row on the staggered hex grid). No scene code needs to change.",
+ "islands": [
+  {
+   "id": "environment",
+   "name": "Environment",
+   "desc": "Trails, trees, washes and rivers that need looking after.",
+   "siteCauses": [
+    "environment"
+   ],
+   "props": "environment",
+   "color": "#a9c58a",
+   "ground": "#cfd9a0",
+   "cell": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "animals",
+   "name": "Animals",
+   "desc": "Shelters, rescues and wildlife groups that need gentle hands.",
+   "siteCauses": [
+    "animals"
+   ],
+   "props": "animals",
+   "color": "#e8b98a",
+   "ground": "#e9d2a2",
+   "cell": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "food",
+   "name": "Food security",
+   "desc": "Pantries, kitchens and gardens that keep neighbors fed.",
+   "siteCauses": [
+    "food"
+   ],
+   "props": "food",
+   "color": "#e3b23c",
+   "ground": "#ecd9a0",
+   "cell": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "arts",
+   "name": "Arts",
+   "desc": "Murals, theaters and museums that bring people together.",
+   "siteCauses": [],
+   "props": "arts",
+   "color": "#b79ad1",
+   "ground": "#eedcc0",
+   "cell": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "education",
+   "name": "Education",
+   "desc": "Reading, tutoring and school supplies for kids and adults.",
+   "siteCauses": [
+    "education"
+   ],
+   "props": "education",
+   "color": "#7cc6c9",
+   "ground": "#e6dcb4",
+   "cell": [
+    -2,
+    1
+   ]
+  },
+  {
+   "id": "youth",
+   "name": "Youth and families",
+   "desc": "Mentoring, play days and support for kids and parents.",
+   "siteCauses": [
+    "children"
+   ],
+   "props": "youth",
+   "color": "#f2a65a",
+   "ground": "#f0dcae",
+   "cell": [
+    -1,
+    1
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health",
+   "desc": "Clinics, wellness walks and care for people who need it.",
+   "siteCauses": [],
+   "props": "health",
+   "color": "#d98f7a",
+   "ground": "#efdcbc",
+   "cell": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "seniors",
+   "name": "Seniors",
+   "desc": "Company, rides and a helping hand for older neighbors.",
+   "siteCauses": [],
+   "props": "seniors",
+   "color": "#9db7d5",
+   "ground": "#ecdcc0",
+   "cell": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "housing",
+   "name": "Housing",
+   "desc": "Building homes, welcome kits and relief from the heat.",
+   "siteCauses": [
+    "housing"
+   ],
+   "props": "housing",
+   "color": "#c8694a",
+   "ground": "#ead0a8",
+   "cell": [
+    -2,
+    2
+   ]
+  },
+  {
+   "id": "community",
+   "name": "Community",
+   "desc": "Block cleanups, neighbor help and gatherings close to home.",
+   "siteCauses": [],
+   "props": "community",
+   "color": "#e08e79",
+   "ground": "#f1dbb6",
+   "cell": [
+    -1,
+    2
+   ]
+  },
+  {
+   "id": "disability",
+   "name": "Disability and inclusion",
+   "desc": "Making sports, outings and daily life open to everyone.",
+   "siteCauses": [],
+   "props": "disability",
+   "color": "#5fa8a0",
+   "ground": "#ecd8b4",
+   "cell": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "veterans",
+   "name": "Veterans",
+   "desc": "Standing with people who served, and their families.",
+   "siteCauses": [],
+   "props": "veterans",
+   "color": "#6f8f72",
+   "ground": "#e4d6ac",
+   "cell": [
+    1,
+    2
+   ]
+  }
+ ]
+}
